@@ -31,6 +31,7 @@ import { MoneyList } from "@/components/money-list";
 import { useHouseholdPlan,useHouseholdBills,prepareHouseholdBills } from "@/api/household-plan";
 import { HouseholdIncome } from "@/components/household-income";
 import {HouseholdMonthPayments} from "@/components/household-month-payments";
+import {HouseholdTransfer} from "@/components/household-transfer";
 import {MoneyMonth,useMoneyMonth} from "@/components/money-month";
 const known: Record<string, string> = {
   "00000000-0000-0000-0001-000000000002": "rent",
@@ -108,50 +109,7 @@ export function HouseholdPage() {
   const selectedCustomBill = [...customFixed,...customBills].find((r) => "bill:" + r.id === expanded);
   const detailName = selected?.name ?? selectedCustomBill?.template.name;
   const detailBills = selectedCustomBill ? [selectedCustomBill] : selectedBills;
-  useLayoutEffect(() => {
-    if (expanded && matchMedia("(max-width:800px)").matches)
-      document
-        .getElementById("household-category-detail")
-        ?.scrollIntoView({ behavior: "instant", block: "nearest" });
-  }, [expanded]);
-  return (
-    <>
-      <PageHeading
-        title={tr("Коммуналка и дом")}
-        description={tr("Оплата счетов и повседневные расходы на дом.")}
-      />
-      <div className="daily-toolbar">
-        <MoneyMonth {...selectedMonth} onChange={selectedMonth.setMonth} label={tr("Месяц домашних расходов")} household/>
-        <Link className="text-link" to="/calendar">{" "}{tr("Календарь оплат →")}{" "}</Link>
-      </div>
-      <HouseholdMembers/>
-      <ErrorNotice error={plan.error}/>
-      <ErrorNotice error={statement.error??prepare.error}/>
-      {plan.data&&<HouseholdIncome key={month} plan={plan.data} restriction={statement.data?.schedules.some(s=>s.month===month&&cents(s.deferred)>0n)?"DEFERRED":statement.data?.payments.some(p=>p.month===month&&!p.cancelled)?"PAID":undefined} onReviewPayments={()=>{setPerson("mine");requestAnimationFrame(()=>{const el=document.getElementById("household-settlement");el?.scrollIntoView({behavior:"smooth",block:"start"});el?.focus({preventScroll:true});});}}/>}
-      {query.error ? (
-        <ErrorNotice error={query.error} retry={() => void query.refetch()} />
-      ) : !query.data ? (
-        <Loading />
-      ) : (
-        <>
-          <div className="household-person-totals" role="group" aria-label={tr("Выберите, чьи платежи показать")}>
-            {(["mine","ira"] as const).map(p=><Card key={p} className={"daily-total household-person-total "+(person===p?"is-selected":"")} role="button" tabIndex={0} aria-pressed={person===p} onClick={()=>setPerson(p)} onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==="Enter"||e.key===" ")){e.preventDefault();setPerson(p);}}} aria-label={p==="mine"?tr("Мой итог"):tr("Итог: {0}",names.partner)}>
-              <span className="household-person-label">{p==="mine"?tr("К оплате · {0}",names.mine):tr("Доля: {0} · {1}",names.partner,monthName(month))} <span className={"person-selection-mark "+(person===p?"selected":"")} aria-hidden="true">{person===p?"✓":""}</span></span>
-              <strong data-testid={person===p?"household-spent":undefined}><span data-testid={"household-total-"+p}>{statement.data?.contribution[p]!=null?formatMoney(statement.data.contribution[p]!):"—"}</span></strong>
-              {p==="mine"&&<dl className="household-total-parts">
-                <div><dt>{tr("За выбранный месяц")}</dt><dd data-testid={"household-current-"+p}>{statement.data?.current.remaining[p]!=null?formatMoney(statement.data.current.remaining[p]!):"—"}</dd></div>
-                <div><dt>{tr("Долг прошлых месяцев")}</dt><dd data-testid={"household-previous-"+p}>{statement.data?.previous[p]!=null?formatMoney(statement.data.previous[p]!):"—"}</dd></div>
-              </dl>}
-              {p==="ira"&&<p className="form-note ira-month-note">{tr("Только выбранный месяц. Без переноса задолженности.")}</p>}
-              <dl className="household-total-parts household-month-plan-parts" aria-label={tr("План выбранного месяца")}>
-                <div><dt>{tr("Постоянные платежи")}</dt><dd data-testid={"household-fixed-"+p}>{plan.data?.fixed[p]!=null?formatMoney(plan.data.fixed[p]!):"—"}</dd></div>
-                <div><dt>{tr("Дополнительные · 50/50")}</dt><dd data-testid={"household-extra-"+p}>{plan.data?.additional[p]!=null?formatMoney(plan.data.additional[p]!):"—"}</dd></div>
-              </dl>
-              {nextExtraMonth&&plan.data&&cents(plan.data.additional.total)===0n&&<UpcomingExtraNote month={month} nextMonth={nextExtraMonth} person={p} onOpen={()=>setPerson(p)}/>}
-            </Card>)}
-          </div>
-          {statement.data&&<div id="household-settlement" tabIndex={-1}><HouseholdMonthPayments key={month+person} statement={statement.data} person={person}/></div>}
-          {plan.data?.fixed.mine===null&&<p className="form-note">{tr("Укажите зарплаты выше для постоянных платежей. Дополнительные покупки уже поделены пополам.")}</p>}
+  const expenseCards=query.data&&<>
           <div className="household-group-toolbar"><h2 className="household-group-heading">{tr("Постоянные платежи")}{" "}<span>{tr("По доходам")}</span></h2><Button variant="secondary" size="small" onClick={()=>{setEditingGroup("FIXED");setEditing(true);}}><Plus size={16}/>{tr("Добавить постоянный платёж")}</Button></div>
           <div className="home-sections">
             {fixedSections().map((section) => {
@@ -280,6 +238,54 @@ export function HouseholdPage() {
               )}
             </Card>
           )}
+  </>;
+  useLayoutEffect(() => {
+    if (expanded && matchMedia("(max-width:800px)").matches)
+      document
+        .getElementById("household-category-detail")
+        ?.scrollIntoView({ behavior: "instant", block: "nearest" });
+  }, [expanded]);
+  return (
+    <>
+      <PageHeading
+        title={tr("Коммуналка и дом")}
+        description={tr("Оплата счетов и повседневные расходы на дом.")}
+      />
+      <div className="daily-toolbar">
+        <MoneyMonth {...selectedMonth} onChange={selectedMonth.setMonth} label={tr("Месяц домашних расходов")} household/>
+        <Link className="text-link" to="/calendar">{" "}{tr("Календарь оплат →")}{" "}</Link>
+      </div>
+      {expenseCards}
+      <HouseholdMembers/>
+      <ErrorNotice error={plan.error}/>
+      <ErrorNotice error={statement.error??prepare.error}/>
+      {plan.data&&<HouseholdIncome key={month} plan={plan.data} restriction={statement.data?.schedules.some(s=>s.month===month&&cents(s.deferred)>0n)?"DEFERRED":statement.data?.payments.some(p=>p.month===month&&!p.cancelled)?"PAID":undefined} onReviewPayments={()=>{setPerson("mine");requestAnimationFrame(()=>{const el=document.getElementById("household-settlement");el?.scrollIntoView({behavior:"smooth",block:"start"});el?.focus({preventScroll:true});});}}/>}
+      {query.error ? (
+        <ErrorNotice error={query.error} retry={() => void query.refetch()} />
+      ) : !query.data ? (
+        <Loading />
+      ) : (
+        <>
+          <div className="household-person-totals" role="group" aria-label={tr("Выберите, чьи платежи показать")}>
+            {(["mine","ira"] as const).map(p=><Card key={p} className={"daily-total household-person-total "+(person===p?"is-selected":"")} role="button" tabIndex={0} aria-pressed={person===p} onClick={()=>setPerson(p)} onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==="Enter"||e.key===" ")){e.preventDefault();setPerson(p);}}} aria-label={p==="mine"?tr("Мой итог"):tr("Итог: {0}",names.partner)}>
+              <span className="household-person-label">{p==="mine"?tr("К оплате · {0}",names.mine):tr("Доля: {0} · {1}",names.partner,monthName(month))} <span className={"person-selection-mark "+(person===p?"selected":"")} aria-hidden="true">{person===p?"✓":""}</span></span>
+              <strong data-testid={person===p?"household-spent":undefined}><span data-testid={"household-total-"+p}>{statement.data?.contribution[p]!=null?formatMoney(statement.data.contribution[p]!):"—"}</span></strong>
+              {p==="mine"&&<dl className="household-total-parts">
+                <div><dt>{tr("За выбранный месяц")}</dt><dd data-testid={"household-current-"+p}>{statement.data?.current.remaining[p]!=null?formatMoney(statement.data.current.remaining[p]!):"—"}</dd></div>
+                <div><dt>{tr("Долг прошлых месяцев")}</dt><dd data-testid={"household-previous-"+p}>{statement.data?.previous[p]!=null?formatMoney(statement.data.previous[p]!):"—"}</dd></div>
+              </dl>}
+              {p==="ira"&&<p className="form-note ira-month-note">{tr("Только выбранный месяц. Без переноса задолженности.")}</p>}
+              <dl className="household-total-parts household-month-plan-parts" aria-label={tr("План выбранного месяца")}>
+                <div><dt>{tr("Постоянные платежи")}</dt><dd data-testid={"household-fixed-"+p}>{plan.data?.fixed[p]!=null?formatMoney(plan.data.fixed[p]!):"—"}</dd></div>
+                <div><dt>{tr("Дополнительные · 50/50")}</dt><dd data-testid={"household-extra-"+p}>{plan.data?.additional[p]!=null?formatMoney(plan.data.additional[p]!):"—"}</dd></div>
+              </dl>
+              {nextExtraMonth&&plan.data&&cents(plan.data.additional.total)===0n&&<UpcomingExtraNote month={month} nextMonth={nextExtraMonth} person={p} onOpen={()=>setPerson(p)}/>}
+            </Card>)}
+          </div>
+          {person==="mine"&&plan.data&&<HouseholdTransfer key={month} plan={plan.data}/>}
+          {statement.data&&<div id="household-settlement" tabIndex={-1}><HouseholdMonthPayments key={month+person} statement={statement.data} person={person}/></div>}
+          {plan.data?.fixed.mine===null&&<p className="form-note">{tr("Укажите зарплаты выше для постоянных платежей. Дополнительные покупки уже поделены пополам.")}</p>}
+
         </>
       )}
       <ErrorNotice error={rules.error ?? categories.error} />

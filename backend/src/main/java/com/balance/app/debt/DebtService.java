@@ -359,6 +359,34 @@ public class DebtService {
     Debt d = debts.lock(id).orElseThrow(() -> DomainException.missing("Debt"));
     if(d.deleted)throw DomainException.missing("Debt");
     Money.version(d.version, r.version());
+    if(r.monthlyEndDate()!=null){
+      date(r.monthlyEndDate());
+      var first=r.terms().nextPayment();
+      date(first);
+      if(first==null||r.terms().monthlyPayment()==null||r.monthlyEndDate().isBefore(first))
+        throw DomainException.invalid("End date must not precede first payment");
+      if(r.openingRemaining()!=null||!"EXISTING".equals(d.origin)||!"ACTIVE".equals(r.status())||
+          d.originalAmount.compareTo(d.openingRemaining)!=0||
+          d.annualRate!=null&&d.annualRate.signum()!=0||
+          r.terms().annualRate()!=null&&r.terms().annualRate().signum()!=0||
+          jdbc.queryForObject("select count(*) from debt_payments where debt_id=?",Long.class,id)>0)
+        throw DomainException.conflict("A monthly schedule can only be changed before its first payment");
+      long months=java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.from(first),YearMonth.from(r.monthlyEndDate()));
+      if(first.plusMonths(months).isAfter(r.monthlyEndDate()))months--;
+      var monthly=Money.amount(r.terms().monthlyPayment(),true);
+      var total=Money.amount(monthly.multiply(BigDecimal.valueOf(months+1)),true);
+      jdbc.update("insert into debt_monthly_plans(debt_id,first_date,end_date,monthly_amount) values(?,?,?,?) on conflict(debt_id) do update set first_date=excluded.first_date,end_date=excluded.end_date,monthly_amount=excluded.monthly_amount",id,first,r.monthlyEndDate(),monthly);
+      d.originalAmount=total;d.openingRemaining=total;d.monthlyPayment=monthly;d.nextPayment=first;
+      // Preserve the user's automation choice; changing a plan must never post money.
+    }
+    if(r.openingRemaining()!=null&&r.openingRemaining().compareTo(d.openingRemaining)!=0){
+      var amount=Money.amount(r.openingRemaining(),true);
+      if(!"EXISTING".equals(d.origin)||d.monthlyPayment!=null||d.originalAmount.compareTo(d.openingRemaining)!=0||
+          jdbc.queryForObject("select count(*) from debt_monthly_plans where debt_id=?",Long.class,id)>0||
+          jdbc.queryForObject("select count(*) from debt_payments where debt_id=?",Long.class,id)>0)
+        throw DomainException.conflict("Only an existing unscheduled debt without payments can have its amount corrected");
+      d.originalAmount=amount;d.openingRemaining=amount;
+    }
     if (!Set.of("ACTIVE", "CLOSED", "ARCHIVED").contains(r.status()))
       throw DomainException.invalid("Invalid debt status");
     BigDecimal remaining = d.openingRemaining.subtract(payments.paid(id));

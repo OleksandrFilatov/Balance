@@ -88,6 +88,10 @@ public class TransactionService {
       throw DomainException.conflict("Debt movements are immutable; use debt history");
     Money.version(t.getVersion(), request.version());
     var data = validation.normalize(request.transaction());
+    var salaryMonth=jdbc.queryForList("select work_month from salary_receipts where transaction_id=?",LocalDate.class,id);
+    if(!salaryMonth.isEmpty()&&(data.type()!=TransactionType.INCOME||data.scope()!=FinanceScope.PERSONAL||
+        !SalaryScheduleService.SALARY_CATEGORY.equals(data.categoryId())||!data.currency().equals("EUR")||data.operationDate().isBefore(salaryMonth.getFirst())))
+      throw DomainException.conflict("Salary income must keep its category, personal scope and work-month date range");
     apply(t, data, t);
     transactions.flush();
     return mapper.view(t);

@@ -41,3 +41,50 @@
 .expected-income-source>b { font-size:12px;line-height:1.4;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums; }
 .income-source-copy>.income-plan-note { color:var(--accent); }
 .expected-income-sources .income-sources-more { margin-top:2px;padding:0;min-height:36px;font-size:11px; }
+.household-transfer { padding:20px;margin:16px 0;min-width:0; }
+.salary-receipts { padding:20px;margin:16px 0;min-width:0; }
+.salary-receipts-heading { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap; }
+.salary-receipts h2 { font-size:16px;margin:4px 0; }
+.salary-receipts-totals { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0; }
+.salary-receipts-totals>div { display:grid;gap:8px;padding:13px;background:var(--muted);border-radius:12px;min-width:0; }
+.salary-receipts-totals span { font-size:11px;color:var(--muted-foreground); }
+.salary-receipts-totals strong { font-size:22px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums; }
+.salary-receipts-totals>div:last-child { background:var(--accent-soft);color:var(--accent); }
+.salary-receipt-list>button { display:flex;align-items:center;gap:10px;padding:12px 0;border:0;border-top:1px solid var(--border);background:none;color:var(--foreground);width:100%;text-align:left;cursor:pointer; }
+.salary-receipt-list>button>span { flex:1;display:grid;gap:4px;min-width:0; }
+.salary-receipt-list b,.salary-receipt-list strong { font-size:12px;font-weight:550; }
+.salary-receipt-list small { font-size:10px;color:var(--muted-foreground); }
+@media(max-width:600px) { .salary-receipts-totals { grid-template-columns:repeat(2,minmax(0,1fr)); }.salary-receipts-totals>div:last-child { grid-column:1/-1; }.salary-receipts { padding:16px; } }
+.debt-list-toolbar { display:flex;align-items:center;margin:14px 0 16px;min-height:40px; }
+.debt-list-toolbar>.debt-archive-toggle { display:inline-flex;align-items:center;gap:9px;margin:0;min-height:40px;font-size:13px;line-height:1.4;cursor:pointer; }
+.debt-archive-toggle>input { width:16px;height:16px;margin:0;flex:0 0 16px;accent-color:var(--accent); }
+.debt-card-secondary-actions { display:flex;align-items:center;gap:8px;margin-left:auto; }
+.debt-card-secondary-actions>.debt-card-open { display:flex;gap:5px;min-height:36px;padding:0 3px;font-size:11px;color:var(--accent); }
+.debt-card-secondary-actions>.debt-card-edit { width:32px;height:32px;min-height:32px;flex:0 0 32px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--muted);color:var(--muted-foreground); }
+.debt-card-secondary-actions>.debt-card-edit:hover { color:var(--accent);border-color:var(--accent);background:var(--accent-soft); }
+.debt-payment-mode { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;border:1px solid var(--border);border-radius:14px;background:var(--muted); }
+.debt-payment-mode>label { position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:44px;padding:8px;border:1px solid transparent;border-radius:10px;font-size:13px;font-weight:550;color:var(--muted-foreground);cursor:pointer;transition:background .15s,color .15s,box-shadow .15s; }
+.debt-payment-mode input { position:absolute;width:1px;height:1px;opacity:0; }
+.debt-payment-mode>label:has(:checked) { background:var(--card);color:var(--accent);border-color:var(--border);box-shadow:0 2px 5px #1726400a; }
+.debt-payment-mode>label:focus-within { outline:2px solid var(--accent);outline-offset:2px; }
+.debt-payment-mode>label.is-disabled { opacity:.5;cursor:default; }
+.debt-payment-mode svg { flex-shrink:0; }
+@media(max-width:600px) { .debt-card-secondary-actions>.debt-card-edit { width:36px;height:36px;min-height:36px;flex-basis:36px; }.debt-card-secondary-actions>.debt-card-open { min-height:42px; }.debt-payment-mode>label { font-size:12px;gap:5px;padding:7px 4px; } }
+.household-transfer-heading { display:flex;justify-content:space-between;align-items:center;gap:12px; }
+.household-transfer h2 { font-size:16px;margin:5px 0 0; }
+.household-transfer-grid { display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px; }
+.household-transfer-grid>div { min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:10px; }
+.household-transfer-grid>div>span { display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted-foreground); }
+.household-transfer-grid>div>strong { font-size:28px;letter-spacing:-.6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+.household-transfer-primary>strong { color:var(--accent); }
+.household-transfer-reserve { border-left:1px solid var(--border);padding-left:20px; }
+.household-transfer-reserve ul { list-style:none;padding:0;margin:0;width:100%; }
+.household-transfer-reserve li { display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:5px 0; }
+.household-transfer-reserve li>span { overflow-wrap:anywhere; }
+.household-transfer-reserve li>b { white-space:nowrap;font-weight:550; }
+.household-transfer small { font-size:11px;color:var(--muted-foreground);line-height:1.6; }
+.household-transfer-equation { border-top:1px solid var(--border);padding-top:14px;margin:16px 0 8px;font-size:12px;line-height:1.8;color:var(--muted-foreground); }
+.debt-schedule-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px; }
+.debt-schedule-fields input { min-width:0; }
+@media(max-width:420px) { .debt-schedule-fields { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:600px) { .household-transfer-grid { grid-template-columns:minmax(0,1fr);gap:18px; }.household-transfer-reserve { border-left:0;border-top:1px solid var(--border);padding:16px 0 0; }.household-transfer-heading { align-items:flex-start; }.household-transfer { padding:18px; } }

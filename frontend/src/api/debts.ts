@@ -80,11 +80,13 @@ export const debtApi = {
     ),
   create: (body: DebtCreate, key: string) =>
     write<Debt>("/debts", "POST", body, key),
-  update: (debt: Debt, terms: Terms, status: string) =>
+  update: (debt: Debt, terms: Terms, status: string, openingRemaining?:string, monthlyEndDate?:string) =>
     write<Debt>("/debts/" + debt.id, "PUT", {
       terms,
       status,
       version: debt.version,
+      openingRemaining,
+      monthlyEndDate,
     }),
   pay: (
     debt: Debt,

@@ -38,7 +38,12 @@ public final class DebtDto {
   public record Update(
       @NotNull @jakarta.validation.Valid Terms terms,
       @NotNull @PositiveOrZero Long version,
-      @NotNull @Pattern(regexp = "ACTIVE|CLOSED|ARCHIVED") String status) {}
+      @NotNull @Pattern(regexp = "ACTIVE|CLOSED|ARCHIVED") String status,
+      @DecimalMin(value="0",inclusive=false) @Digits(integer=17,fraction=2) BigDecimal openingRemaining,
+      LocalDate monthlyEndDate) {
+    public Update(Terms terms,Long version,String status){this(terms,version,status,null,null);}
+    public Update(Terms terms,Long version,String status,BigDecimal openingRemaining){this(terms,version,status,openingRemaining,null);}
+  }
 
   public record Pay(
       @NotNull UUID accountId,

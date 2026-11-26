@@ -23,10 +23,10 @@ public class Debt {
   @Column(nullable = false, length = 20)
   String kind;
 
-  @Column(nullable = false, precision = 19, scale = 2, updatable = false)
+  @Column(nullable = false, precision = 19, scale = 2)
   BigDecimal originalAmount;
 
-  @Column(nullable = false, precision = 19, scale = 2, updatable = false)
+  @Column(nullable = false, precision = 19, scale = 2)
   BigDecimal openingRemaining;
 
   @Column(nullable = false, length = 3, updatable = false)

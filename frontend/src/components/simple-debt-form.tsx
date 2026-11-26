@@ -12,6 +12,7 @@ import { Dialog } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Field, Input,Textarea,Select } from "./ui/input";
 import { ErrorNotice } from "./feedback";
+import {DebtPaymentMode} from './debt-payment-mode';
 
 export function SimpleDebtForm({
   close,
@@ -100,20 +101,7 @@ export function SimpleDebtForm({
     >
       <form className="form-stack" onSubmit={submit}>
         <fieldset className="form-stack" disabled={busy || uncertain}>
-          <div className="segmented" aria-label={tr("Вариант долга")}>
-            <button
-              type="button"
-              aria-pressed={!monthly}
-              className={!monthly ? "selected" : ""}
-              onClick={() => setMonthly(false)}
-            >{" "}{tr("Кому и сколько")}{" "}</button>
-            <button
-              type="button"
-              aria-pressed={monthly}
-              className={monthly ? "selected" : ""}
-              onClick={() => setMonthly(true)}
-            >{" "}{tr("Раз в месяц")}{" "}</button>
-          </div>
+          <DebtPaymentMode monthly={monthly} onChange={setMonthly}/>
           <Field label={monthly ? tr("За что плачу") : tr("Кому должен")}>
             <Input name="name" required maxLength={100} />
           </Field>

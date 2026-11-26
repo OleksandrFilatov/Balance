@@ -32,9 +32,9 @@ public class IncomeForecastService {
    }
   }
   if(currency.equals("EUR")){
-   var covered=salaries.alreadyReceived(month,currency).add(expected.stream().filter(l->SalaryScheduleService.SALARY_CATEGORY.equals(l.categoryId())&&YearMonth.from(l.date()).equals(month)).map(Line::amount).reduce(ZERO,BigDecimal::add));
+   var covered=salaries.unassignedReceived(month,currency).add(expected.stream().filter(l->SalaryScheduleService.SALARY_CATEGORY.equals(l.categoryId())&&YearMonth.from(l.date()).equals(month)).map(Line::amount).reduce(ZERO,BigDecimal::add));
    for(var salary:salaries.receipts(month)){
-    var rest=salary.amount().subtract(covered).max(ZERO);covered=covered.subtract(salary.amount()).max(ZERO);
+    var scheduled=salaries.uncovered(salary,month);var rest=scheduled.subtract(covered).max(ZERO);covered=covered.subtract(scheduled).max(ZERO);
     if(rest.signum()>0)expected.add(new Line("salary/"+salary.workMonth(),"Зарплата за "+salary.workMonth(),salary.date(),rest,"SALARY","/household?month="+salary.workMonth(),SalaryScheduleService.SALARY_CATEGORY));
    }
   }

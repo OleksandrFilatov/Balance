@@ -10,11 +10,14 @@ Balance brings together your current money, upcoming commitments, and projected 
 
 - **Personal finances:** accounts, income, expenses, transaction history, and balances. Review past months and forecast upcoming payments. Expected income includes a source-by-source breakdown with dates and amounts; future receipts do not increase today's available balance.
 - **Shared household expenses:** split fixed household bills in proportion to two participants' incomes, and split additional purchases 50/50. Participant names are customisable.
+- **Household transfer plan:** see how much to send to the other participant while keeping the full water and electricity bills on your own account. This is a whole-month plan; previous transfers are not deducted automatically.
 - **Monthly planning:** salaries and agreed amounts belong to specific months. Unpaid household bills carry forward, with support for partial payments and deferring the remaining amount to the following month.
 - **Debts and instalments:** payment schedules, repayment progress, upcoming due dates, history, and manual management. Scheduled payments can be recorded automatically while the server is running.
+- **Monthly debt editor:** choose the payment amount, first payment date, and final month. The inclusive schedule total is calculated automatically. Once repayments exist, the original schedule is protected from rewriting.
 - **Savings goals:** set start and target dates, reserve existing money, track progress, and calculate monthly contributions. Active goal contributions are included in monthly commitments. Pause a goal to exclude its contributions from planning while keeping its dates and savings; recalculating a plan preserves money already reserved.
 - **Calendar and statistics:** upcoming payments, your personal share of household bills, debt repayments, and income and expense charts.
 - **Work-shift calendar:** track working hours, unpaid breaks, hourly rates, alternating weekly shifts, and estimated earnings. Use estimated net pay in household planning or enter a salary manually. Work months and salary receipt dates are tracked separately.
+- **Salary advances and final payments:** record actual receipts against their work month, see the combined total, and reuse an existing income entry without creating a duplicate. Recorded payments reduce the remaining salary forecast.
 - **Interface:** English, German, and Russian; automatic device-language detection; a remembered language preference; light and dark themes; and a responsive layout.
 - **Work wall:** an interactive scene with tally marks linked to completed workdays.
 

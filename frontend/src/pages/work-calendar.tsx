@@ -11,6 +11,7 @@ import {MonthPicker} from "@/components/month-picker";
 import {Button} from "@/components/ui/button";
 import {Card} from "@/components/ui/card";
 import {ProgressBar} from "@/components/ui/progress";
+import {SalaryReceipts} from "@/components/salary-receipts";
 import {Dialog} from "@/components/ui/dialog";
 import {Field,Input,Select} from "@/components/ui/input";
 import {Loading,ErrorNotice} from "@/components/feedback";
@@ -23,8 +24,15 @@ const duration=(minutes:string)=>{const n=Number(minutes);return Math.floor(n/60
 export function WorkCalendarPage(){
  const [month,setMonth]=useState(berlinToday().slice(0,7)),[settings,setSettings]=useState(false),[day,setDay]=useState<Day|null>(null),cache=useQueryClient();
  const q=useQuery({queryKey:[...financeKey,"work-calendar",month],queryFn:({signal})=>request<Month>("/work-calendar/"+month,{signal})});
- const updated=async()=>{await cache.invalidateQueries({queryKey:[...financeKey,"work-calendar"]});};
- const mark=useMutation({mutationFn:(d:Day)=>write("/work-calendar/"+month+"/days/"+d.date+"/mark","PUT",{completed:!d.completed,version:q.data!.settings.version}),onSuccess:updated,retry:false});
+ const updated=async()=>{await cache.invalidateQueries({queryKey:financeKey});};
+ const mark=useMutation({mutationFn:async(d:Day)=>{
+  const targetMonth=d.date.slice(0,7),completed=!d.completed;
+  // Another tab or device may have advanced the month's version since this view loaded.
+  const latest=await request<Month>("/work-calendar/"+targetMonth);
+  cache.setQueryData([...financeKey,"work-calendar",targetMonth],latest);
+  if(latest.days.find(day=>day.date===d.date)?.completed===completed)return latest;
+  return write<Month>("/work-calendar/"+targetMonth+"/days/"+d.date+"/mark","PUT",{completed,version:latest.settings.version});
+ },onSuccess:async(data)=>{cache.setQueryData([...financeKey,"work-calendar",data.month],data);await updated();},onError:updated,retry:false});
  const m=q.data,unknownNet=m?.payroll.status==="SETTINGS_REQUIRED"?tr("Нужны параметры"):tr("Не рассчитано"),offset=m?(new Date(month+"-01T12:00:00Z").getUTCDay()+6)%7:0;
  return <><PageHeading title={tr("Мои смены")} description={tr("Рабочие часы и зарплата — отдельно от денег на счёте.")}/><div className="work-toolbar"><MonthPicker value={month} onChange={setMonth} label={tr("Месяц смен")} min="2020-01" max="2100-12"/><Button variant="secondary" onClick={()=>setSettings(true)} disabled={!m}><Settings2 size={16}/>{tr("Часы и ставка")}</Button></div>
  <ErrorNotice error={mark.error}/>{q.error?<ErrorNotice error={q.error} retry={()=>void q.refetch()}/>:!m?<Loading/>:<>
@@ -32,6 +40,7 @@ export function WorkCalendarPage(){
  {m.rotation&&<p className="form-note" data-testid="work-weekly-rotation">{tr("Смены чередуются по неделям с {0}: {1}–{2}, затем {3}–{4}. Отдельные изменения дней сохраняются.",calendarLabel(m.rotation.anchorMonday),m.rotation.firstStart.slice(0,5),m.rotation.firstEnd.slice(0,5),m.rotation.secondStart.slice(0,5),m.rotation.secondEnd.slice(0,5))}</p>}
  {m.payroll.status==="PROVISIONAL"&&<section className="work-net-unavailable" data-testid="work-payroll-provisional" role="note"><strong>{tr("Предварительный прогноз нетто на {0} год",m.month.slice(0,4))}</strong><p>{payrollNote(m.payroll.note)}</p></section>}
  {m.payroll.net===null&&<section className="work-net-unavailable" data-testid="work-net-unavailable" role="note"><strong>{m.payroll.status==="UNSUPPORTED_YEAR"?tr("Нетто на ")+m.month.slice(0,4)+tr(" год пока не рассчитывается"):m.payroll.status==="SETTINGS_REQUIRED"?tr("Для нетто нужны параметры"):tr("Расчёт нетто недоступен для этих условий")}</strong><p>{payrollNote(m.payroll.note)}</p></section>}
+ <SalaryReceipts key={month} month={month}/>
  <Card className="work-earnings"><div className="work-earnings-heading"><div><span className="eyebrow-label">{tr("По вашим отметкам")}</span><h2>{tr("Работа и заработок")}</h2></div><span>{formatMoney(m.settings.hourlyRate)}{" "}{tr("/ час · пауза 30 мин")}</span></div>
  <div className="work-earned-focus"><span><Check size={18}/>{tr("Уже отработано")}</span><strong data-testid="work-earned-minutes">{duration(m.worked.paidMinutes)}</strong><span>{tr("Заработано до удержаний")}</span><strong data-testid="work-earned-gross">{formatMoney(m.worked.gross)}</strong></div>
  <ProgressBar value={m.completionPercent} label={tr("Отработано ")+duration(m.worked.paidMinutes)+tr(" из ")+duration(m.paidMinutes)} tone="success" caption/>

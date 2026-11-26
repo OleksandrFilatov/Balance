@@ -6,6 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Pencil, Trash2, ChevronRight } from "lucide-react";
 import type { Payment } from "@/api/debts";
 import { SimpleDebtForm } from "@/components/simple-debt-form";
+import {DebtPaymentMode} from "@/components/debt-payment-mode";
 import {DebtMonthProgress} from "@/components/debt-month-progress";
 import {DebtCompactSchedule} from "@/components/debt-compact-schedule";
 import {ProgressBar} from "@/components/ui/progress";
@@ -22,9 +23,9 @@ import {
 } from "@/api/debts";
 import { useAccounts, useRefreshFinance } from "@/api/queries";
 import { ApiError } from "@/api/client";
-import { formatMoney, normalizeMoney, cents } from "@/lib/money";
+import { formatMoney, normalizeMoney, cents, decimal } from "@/lib/money";
 import { today } from "@/lib/dates";
-import {calendarLabel} from "@/lib/calendar-dates";
+import {calendarLabel,calendarRange} from "@/lib/calendar-dates";
 import {berlinToday} from "@/lib/calendar-dates";
 import {compareDebtPaymentDates} from "@/lib/debt-order";
 import { useFinanceUi } from "@/providers/finance-ui";
@@ -73,12 +74,12 @@ export function DebtsPage() {
         onAction={() => setEdit({})}
       />
       <DebtTotal />
-      <label className="checkbox-field">
+      <div className="debt-list-toolbar"><label className="checkbox-field debt-archive-toggle">
         <input
           type="checkbox"
           checked={archived}
           onChange={(e) => {setArchived(e.target.checked);setPage(0);}}
-        />{" "}{tr("Показать архив")}{" "}</label>
+        /><span>{tr("Показать архив")}</span></label></div>
       {debts.error ? (
         <ErrorNotice error={debts.error} />
       ) : !debts.data ? (
@@ -112,6 +113,7 @@ export function DebtsPage() {
                 <DebtCompactSchedule debt={d} onPay={()=>setEdit({debt:d,pay:true})}/>
                 <div className="debt-queue-footer">
                   {d.status==="ACTIVE"?<Button size="small" variant="secondary" aria-label={tr("Оплатить: ")+d.terms.name} onClick={()=>setEdit({debt:d,pay:true})}>{tr("Оплатить")}</Button>:<small>{status(d.status)}</small>}
+                <div className="debt-card-secondary-actions">
                 <Button
                   variant="ghost"
                   className="debt-card-open"
@@ -123,6 +125,8 @@ export function DebtsPage() {
                   }}
                 >{" "}{tr("Подробнее")}{" "}<ChevronRight size={15} />
                 </Button>
+                  <Button variant="ghost" size="icon" className="debt-card-edit" title={tr("Изменить долг")} aria-label={tr("Изменить: ")+d.terms.name} onClick={()=>setEdit({debt:d})}><Pencil size={15}/></Button>
+                </div>
                 </div>
               </Card>
             ))}
@@ -393,6 +397,19 @@ function ExistingDebtEditor({
   onClose,
 }: {debt:Debt;pay?:boolean;onClose:()=>void}) {
   const plan=useDebtPlan(debt?.id??"");
+  const [monthly,setMonthly]=useState(!!debt.terms.monthlyPayment),[monthlyAmount,setMonthlyAmount]=useState(debt.terms.monthlyPayment??"");
+  const [firstDate,setFirstDate]=useState(debt.terms.nextPayment??berlinToday()),[endMonth,setEndMonth]=useState<string|null>(null);
+  const canCorrectAmount=debt.origin==="EXISTING"&&!debt.terms.monthlyPayment&&!plan.data?.firstDate&&cents(debt.recordedPrincipal)===0n&&cents(debt.originalAmount)===cents(debt.openingRemaining);
+  const canEditMonthly=plan.data?.firstDate?plan.data.canEditSchedule:debt.origin==="EXISTING"&&debt.status==="ACTIVE"&&cents(debt.recordedPrincipal)===0n&&cents(debt.originalAmount)===cents(debt.openingRemaining)&&(!debt.terms.annualRate||Number(debt.terms.annualRate)===0);
+  const selectedEndMonth=endMonth??plan.data?.endDate?.slice(0,7)??"";
+  let schedulePreview:string|null=null;
+  if(monthly&&canEditMonthly&&firstDate&&selectedEndMonth>=firstDate.slice(0,7)){
+    try{
+      const amount=cents(normalizeMoney(monthlyAmount));
+      const months=(Number(selectedEndMonth.slice(0,4))-Number(firstDate.slice(0,4)))*12+Number(selectedEndMonth.slice(5,7))-Number(firstDate.slice(5,7))+1;
+      schedulePreview=tr("Платежей: {0}. Всего по графику: {1}.",months,formatMoney(decimal(amount*BigInt(months))));
+    }catch{/* The amount field reports validation on submission. */}
+  }
   const accounts = useAccounts(),
     refresh = useRefreshFinance(),
     { notify } = useFinanceUi();
@@ -440,7 +457,8 @@ function ExistingDebtEditor({
           : null,
         nextPayment: String(data.get("nextPayment")) || null,
       };
-      return debtApi.update(debt, terms, String(data.get("status")));
+      const monthlyEndDate=monthly&&canEditMonthly?calendarRange(String(data.get("endMonth"))+"-01","month").to:undefined;
+      return debtApi.update(debt, terms, String(data.get("status")),canCorrectAmount&&!monthly?normalizeMoney(String(data.get("openingRemaining"))):undefined,monthlyEndDate);
     },
     retry: false,
   });
@@ -469,7 +487,7 @@ function ExistingDebtEditor({
       setBusy(false);
     }
   }
-  if(pay&&!plan.data)return <Dialog open title={tr("Погашение долга")} description={tr("Подготавливаем ближайший взнос.")} onClose={onClose}><ErrorNotice error={plan.error} retry={()=>void plan.refetch()}/>{!plan.error&&<Loading label={tr("Загружаем сумму платежа")}/>}</Dialog>;
+  if(!plan.data)return <Dialog open title={pay?tr("Погашение долга"):tr("Редактировать обязательство")} description={tr("Подготавливаем ближайший взнос.")} onClose={onClose}><ErrorNotice error={plan.error} retry={()=>void plan.refetch()}/>{!plan.error&&<Loading label={tr("Загружаем сумму платежа")}/>}</Dialog>;
   return (
     <Dialog
       open
@@ -519,6 +537,7 @@ function ExistingDebtEditor({
             </>
           ) : (
             <>
+              <DebtPaymentMode monthly={monthly||!!plan.data?.firstDate} onChange={setMonthly} locked={!!plan.data?.firstDate}/>
               <Field label={tr("Название долга")}>
                 <Input
                   name="name"
@@ -529,17 +548,28 @@ function ExistingDebtEditor({
               </Field>
               <input type="hidden" name="creditor" value={debt.terms.creditor}/>
               <input type="hidden" name="kind" value={debt.terms.kind}/>
-              <div className="form-grid">
+              {canCorrectAmount&&!monthly&&<Field label={tr("Всего должен, EUR")}><Input name="openingRemaining" defaultValue={debt.remaining} inputMode="decimal" required/></Field>}
+              {monthly||plan.data?.firstDate?
                 <Field label={tr("Ежемесячный платёж, EUR")}>
                   <Input
                     name="monthlyPayment"
-                    readOnly={!!plan.data?.firstDate}
+                    readOnly={!canEditMonthly}
                     inputMode="decimal"
-                    defaultValue={debt?.terms.monthlyPayment ?? ""}
-                    placeholder={tr("Не задан")}
+                    value={monthlyAmount}
+                    onChange={event=>setMonthlyAmount(event.target.value)}
+                    required
                   />
                 </Field>
-              </div>
+              :<input type="hidden" name="monthlyPayment" value=""/>}
+              {monthly&&<>
+                <div className="debt-schedule-fields">
+                  <Field label={tr("Первый платёж")}><Input name={canEditMonthly?"nextPayment":undefined} type="date" value={canEditMonthly?firstDate:plan.data.firstDate??firstDate} onChange={e=>setFirstDate(e.target.value)} readOnly={!canEditMonthly} min="0001-01-01" max="9999-12-31" required/></Field>
+                  <Field label={tr("По какой месяц включительно")}><Input name="endMonth" type="month" value={selectedEndMonth} onChange={e=>setEndMonth(e.target.value)} readOnly={!canEditMonthly} min={firstDate.slice(0,7)} max="9999-12" required={canEditMonthly}/></Field>
+                </div>
+                {!canEditMonthly&&<input type="hidden" name="nextPayment" value={debt.terms.nextPayment??""}/>}
+                {schedulePreview&&<p className="form-note" role="status">{schedulePreview}</p>}
+                <p className="form-note">{canEditMonthly?tr("Платёж каждый месяц в день первой оплаты. Последний месяц включён; общая сумма считается автоматически."):tr("После первого платежа сумма и срок графика защищены от изменения.")}</p>
+              </>}
               {debt && (
                 <Field label={tr("Статус обязательства")}>
                   <Select name="status" defaultValue={debt.status}>
@@ -589,7 +619,7 @@ function ExistingDebtEditor({
               </Field>
             </>
           )}
-          {!(pay&&plan.data?.firstDate)&&<Field
+          {!(pay&&plan.data?.firstDate)&&!(!pay&&monthly)&&<Field
             label={
               pay
                 ? tr("Новая дата следующего платежа (необязательно)")
@@ -605,7 +635,7 @@ function ExistingDebtEditor({
               max="9999-12-31"
             />
           </Field>}
-          {plan.data?.firstDate&&<p className="form-note">{pay?tr("Следующий взнос и прогресс обновятся автоматически. Повторного списания по закрытому взносу не будет."):tr("Даты связаны с графиком. Для изменения первой даты используйте «Перенести график».")}</p>}
+          {pay&&plan.data?.firstDate&&<p className="form-note">{tr("Следующий взнос и прогресс обновятся автоматически. Повторного списания по закрытому взносу не будет.")}</p>}
             <Field label={tr("Описание (необязательно)")}>
               <Textarea
                 name="description"

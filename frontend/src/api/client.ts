@@ -103,6 +103,12 @@ export async function request<T>(
     try {
       const problem = decodeJson(await response.text()) as { detail?: string };
       const savingsMessages: Record<string, string> = {
+        "Salary income must keep its category, personal scope and work-month date range": tr("У выплаты зарплаты сохраняются категория «Зарплата» и личное назначение. Дата не может быть раньше месяца работы."),
+        "Salary receipt already changed": tr("Выплата уже изменена. Обновите данные и проверьте запись перед повтором."),
+        "A monthly schedule can only be changed before its first payment": tr("График можно изменить только до первого платежа."),
+        "Income cannot be assigned to this salary month": tr("Этот доход уже привязан к зарплате или не подходит для неё. Выберите другую запись."),
+        "Keep the recorded income amount, date and account": tr("Уже полученный доход привязывается с сохранёнными суммой, датой и счётом. Для исправления откройте саму операцию."),
+        "Only an existing unscheduled debt without payments can have its amount corrected": tr("Сумму можно исправить только у простого существующего долга без проведённых платежей и месячного графика."),
         "Shift take-home pay is unavailable. Enter salary manually.": tr("Расчёт зарплаты на руки за этот месяц недоступен. Введите сумму вручную; брутто не используется для распределения."),
         "Сначала отмените перенос коммуналки, затем исправьте зарплаты.":
           tr("За этот месяц есть перенос коммуналки. Сначала отмените перенос в разделе оплат, затем сохраните зарплаты. После этого можно перенести пересчитанную сумму снова."),
