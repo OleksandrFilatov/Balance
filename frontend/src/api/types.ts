@@ -49,6 +49,8 @@ export interface Balances {
   totalsByCurrency: Record<string, Money>;
 }
 export interface TransactionWrite {
+  allowanceExpense?: boolean;
+  budgetMonth?: string | null;
   type: TransactionType;
   amount: Money;
   currency: string;
@@ -61,6 +63,7 @@ export interface TransactionWrite {
   status: Status;
 }
 export interface Transaction extends TransactionWrite {
+  expectedAmount?: string;
   debtId: string | null;
   recurringId: string | null;
   householdPaymentId: string | null;

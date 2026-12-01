@@ -115,7 +115,7 @@ public class HouseholdBillingService {
  @Transactional public Payment pay(String text,Pay request,UUID key){return paySelected(text,request,key,null);}
  private Payment paySelected(String text,Pay request,UUID key,Set<UUID> selected){
   if(key==null||request==null||request.person()==null||request.operationDate()==null||request.operationDate().isAfter(LocalDate.now(clock)))throw DomainException.invalid("Invalid monthly payment");
-  var m=parse(text);if(m.isAfter(now()))throw DomainException.invalid("Нельзя оплатить будущий месяц.");lock();String fingerprint=fingerprint(text,request);
+  var m=parse(text);if(m.isAfter(now().plusMonths(24)))throw DomainException.invalid("Household prepayments are limited to 24 months");lock();String fingerprint=fingerprint(text,request);
   if(selected!=null){try{fingerprint=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest((fingerprint+":automatic:"+selected.stream().map(UUID::toString).sorted().toList()).getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}}
   var prior=jdbc.queryForList("select id,fingerprint,cancelled_at from household_bill_payments where request_key=?",key);
   if(!prior.isEmpty()){if(!fingerprint.equals(prior.getFirst().get("fingerprint"))||prior.getFirst().get("cancelled_at")!=null)throw DomainException.conflict("Ключ уже использован другим или отменённым платежом.");return payment((UUID)prior.getFirst().get("id"));}

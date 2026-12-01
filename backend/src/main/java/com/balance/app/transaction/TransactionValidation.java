@@ -17,6 +17,10 @@ public class TransactionValidation {
       throw DomainException.invalid("Date year must be between 1 and 9999");
     if(r.status()==TransactionStatus.CONFIRMED&&r.operationDate().isAfter(java.time.LocalDate.now(clock)))
       throw DomainException.invalid("Будущую операцию можно сохранить только как ожидаемую.");
+    if(r.budgetMonth()!=null){
+      try{if(!r.budgetMonth().matches("[0-9]{4}-(0[1-9]|1[0-2])")||java.time.YearMonth.parse(r.budgetMonth()).getYear()<1||r.type()==TransactionType.TRANSFER)throw new IllegalArgumentException();}
+      catch(Exception e){throw DomainException.invalid("Invalid budget month");}
+    }
     String description = r.description() == null ? "" : r.description().strip();
     if (description.length() > 2000)
       throw DomainException.invalid("Description exceeds 2000 characters");
@@ -52,7 +56,7 @@ public class TransactionValidation {
         r.scope(),
         r.operationDate(),
         description,
-        r.status());
+        r.status(),r.budgetMonth(),r.allowanceExpense()==null?true:r.allowanceExpense());
   }
 
   public void references(

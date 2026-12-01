@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+import {randomUUID} from 'node:crypto';
+import {berlinToday,moveCalendar} from '../src/lib/calendar-dates';
+import {formatMoney} from '../src/lib/money';
+test('budget assignment groups early income and spending without posting money twice',async({page},info)=>{
+ expect((await page.request.get('/api/health')).headers()['x-balance-test-database']).toBe('isolated');
+ const headers={Authorization:'Basic '+Buffer.from('ui-test:isolated-browser-tests-only-12345').toString('base64')};
+ const read=async(p:string)=>{const r=await page.request.get('/api'+p,{headers});expect(r.ok(),await r.text()).toBe(true);return r.json();};
+ const post=async(p:string,data:unknown)=>{const csrf=await read('/csrf');const r=await page.request.post('/api'+p,{headers:{...headers,[csrf.headerName]:csrf.token,'Idempotency-Key':randomUUID()},data});expect(r.ok(),await r.text()).toBe(true);return r.json();};
+ const date=berlinToday(),month=moveCalendar(date.slice(0,7)+'-01','month',info.project.name==='desktop'?3:4).slice(0,7);
+ const bank=await post('/accounts',{name:'Budget fixture '+info.project.name,type:'BANK',currency:'EUR',initialBalance:'2000'});
+ for(const type of ['INCOME','EXPENSE'])await post('/transactions',{type,amount:type==='INCOME'?'600':'80',currency:'EUR',debitAccountId:type==='EXPENSE'?bank.id:null,creditAccountId:type==='INCOME'?bank.id:null,categoryId:type==='INCOME'?'00000000-0000-0000-0002-000000000002':'00000000-0000-0000-0001-000000000001',scope:'PERSONAL',operationDate:date,budgetMonth:month,description:'Budget '+type+' '+info.project.name,status:'CONFIRMED'});
+ const before=(await read('/balances')).totalsByCurrency.EUR;
+ await page.goto('/money?month='+month);await page.getByLabel('Имя пользователя',{exact:true}).fill('ui-test');await page.getByLabel('Пароль',{exact:true}).fill('isolated-browser-tests-only-12345');await page.getByRole('button',{name:'Войти в Balance',exact:true}).click();
+ const card=page.getByTestId('monthly-budget');await expect(card.getByTestId('budget-income')).toHaveText(formatMoney('600'));await expect(card.getByTestId('budget-expense')).toHaveText(formatMoney('80'));await expect(card.getByTestId('budget-actual')).toHaveText(formatMoney(String(before)));
+ await page.getByRole('button',{name:'Добавить расход',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Добавить расход',exact:true});
+ await expect(dialog.getByRole('checkbox',{name:'Учесть в другом месяце',exact:true})).not.toBeChecked();await expect(dialog.locator('input[type="month"]')).toHaveCount(0);await dialog.getByRole('checkbox',{name:'Учесть в другом месяце',exact:true}).check();await expect(dialog.getByLabel('Для какого месяца',{exact:true})).toHaveValue(month);await dialog.getByLabel('Сумма, EUR',{exact:true}).fill('10');if(await dialog.getByLabel('Со счёта',{exact:true}).count())await dialog.getByLabel('Со счёта',{exact:true}).selectOption(bank.id);await dialog.getByLabel('Категория',{exact:true}).selectOption('00000000-0000-0000-0001-000000000001');await dialog.getByRole('button',{name:'Добавить расход',exact:true}).click();await expect(dialog).toHaveCount(0);
+ await expect(card.getByTestId('budget-expense')).toHaveText(formatMoney('90'));expect(Number((await read('/balances')).totalsByCurrency.EUR)).toBe(Number(before)-10);
+ await card.screenshot({path:info.outputPath('monthly-budget.png')});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await post('/recurring',{name:'Budget rent '+info.project.name,description:'',type:'EXPENSE',amount:'200',accountId:bank.id,categoryId:'00000000-0000-0000-0001-000000000002',scope:'HOUSEHOLD',frequency:'ONCE',firstDate:month+'-01',automatic:false,householdSplit:'PROPORTIONAL'});
+ const plan=await read('/money/household-plan?month='+month),csrf=await read('/csrf');const saved=await page.request.put('/api/money/household-plan?month='+month,{headers:{...headers,[csrf.headerName]:csrf.token},data:{mine:'1000',ira:'1000',version:plan.version,mineSource:'MANUAL'}});expect(saved.ok(),await saved.text()).toBe(true);
+ await card.getByRole('link',{name:'Коммуналка: внести часть платежа →',exact:true}).click();await page.getByRole('button',{name:'Оплатить раньше',exact:true}).click();
+ const payment=page.getByRole('dialog');await payment.getByLabel('Сколько оплатить, EUR',{exact:true}).fill('25');await payment.getByLabel('Откуда оплатить',{exact:true}).selectOption(bank.id);await payment.getByRole('button',{name:'Подтвердить оплату месяца',exact:true}).click();await expect(payment).toHaveCount(0);
+ expect((await read('/money/budget?month='+month+'&currency=EUR')).expense).toBe(115);expect(Number((await read('/balances')).totalsByCurrency.EUR)).toBe(Number(before)-35);
+});

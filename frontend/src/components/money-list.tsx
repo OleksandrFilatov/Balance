@@ -1,6 +1,10 @@
 import { categoryName } from "@/i18n/category-names";
 import { t as tr } from "@/i18n";
 import { Link } from "react-router";
+import {useQueries} from "@tanstack/react-query";
+import {request} from "@/api/client";
+import {financeKey} from "@/api/queries";
+import {berlinToday} from "@/lib/calendar-dates";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -24,9 +28,17 @@ export function MoneyList({
   allowDelete?:boolean;
 }) {
   const { openTransaction } = useFinanceUi();
+  const currentMonth=berlinToday().slice(0,7);
+  const salaryPending=(t:Transaction)=>t.status==='PENDING'&&t.type==='INCOME'&&t.currency==='EUR'&&t.categoryId==='00000000-0000-0000-0002-000000000001';
+  const forecastMonth=(t:Transaction)=>t.operationDate.slice(0,7)<currentMonth?currentMonth:t.operationDate.slice(0,7);
+  const months=[...new Set(transactions.filter(salaryPending).map(forecastMonth))];
+  const forecasts=useQueries({queries:months.map(month=>({queryKey:[...financeKey,'cash-outlook',month,'EUR'],queryFn:({signal}:{signal:AbortSignal})=>request<{expected:{id:string;amount:string}[]}>('/summary/outlook?'+new URLSearchParams({month,currency:'EUR'}),{signal})}))});
   return (
     <div className="money-list">
       {transactions.map((t) => {
+        const salary=salaryPending(t),forecast=salary?forecasts[months.indexOf(forecastMonth(t))]:undefined;
+        const amount=salary?(forecast?.data?forecast.data.expected.find(line=>line.id===t.id)?.amount??'0.00':null):t.amount;
+        const reconciled=salary&&amount!==null&&amount!==t.amount;
         const adjustment = t.type === "OPENING_ADJUSTMENT",
           incoming =
             t.type === "INCOME" ||
@@ -66,7 +78,8 @@ export function MoneyList({
                 {t.type === "EXPENSE" && t.scope === "HOUSEHOLD"
                   ? tr(" · Дом")
                   : ""}
-                {t.status === "PENDING" ? tr(" · Ожидает") : ""}
+                {t.type==='EXPENSE'&&t.scope==='PERSONAL'?' · '+tr(t.allowanceExpense?'На себя':'Обычная трата'):''}
+                {t.status === "PENDING" ? salary&&amount!==null&&Number(amount)===0?tr(" · Больше не ожидается"):tr(" · Ожидает") : ""}
                 {accounts.length > 1
                   ? " · " +
                     (accounts.find(
@@ -74,10 +87,10 @@ export function MoneyList({
                     )?.name ?? "")
                   : ""}
               </small>
+              {reconciled&&<small>{tr("Остаток по плану зарплаты")}</small>}
             </span>
             <span className="entry-value">
-              {t.type === "TRANSFER" ? "" : incoming ? "+" : "−"}
-              {formatMoney(t.amount, t.currency)}
+              {amount===null?(forecast?.error?tr("Не рассчитано"):tr("Загружаем сумму…")):<>{t.type === "TRANSFER" ? "" : incoming ? "+" : "−"}{formatMoney(amount, t.currency)}</>}
             </span>
             <ChevronRight size={15} />
           </>
@@ -104,7 +117,7 @@ export function MoneyList({
             key={t.id}
             className="money-entry"
             data-testid="money-entry"
-            onClick={() => openTransaction(t)}
+            onClick={() => openTransaction(salary&&amount!==null?{...t,expectedAmount:amount}:t)}
           >
             {content}
           </button>

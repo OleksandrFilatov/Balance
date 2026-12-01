@@ -88,6 +88,7 @@ public class TransactionService {
       throw DomainException.conflict("Debt movements are immutable; use debt history");
     Money.version(t.getVersion(), request.version());
     var data = validation.normalize(request.transaction());
+    if(request.transaction().allowanceExpense()==null)data=new TransactionDto.Write(data.type(),data.amount(),data.currency(),data.debitAccountId(),data.creditAccountId(),data.categoryId(),data.scope(),data.operationDate(),data.description(),data.status(),data.budgetMonth(),t.isAllowanceExpense());
     var salaryMonth=jdbc.queryForList("select work_month from salary_receipts where transaction_id=?",LocalDate.class,id);
     if(!salaryMonth.isEmpty()&&(data.type()!=TransactionType.INCOME||data.scope()!=FinanceScope.PERSONAL||
         !SalaryScheduleService.SALARY_CATEGORY.equals(data.categoryId())||!data.currency().equals("EUR")||data.operationDate().isBefore(salaryMonth.getFirst())))

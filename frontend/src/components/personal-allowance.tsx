@@ -21,7 +21,7 @@ export function PersonalAllowance({month,onMonthChange,accountId}:{month:string;
  const [editing,setEditing]=useState(false);
  const {openTransaction}=useFinanceUi();
  const currentDay=berlinToday();
- const addExpense=()=>openTransaction(undefined,accountId,{type:"EXPENSE",scope:"PERSONAL",operationDate:currentDay.startsWith(month+"-")?currentDay:month+"-01"});
+ const addExpense=()=>openTransaction(undefined,accountId,{type:"EXPENSE",scope:"PERSONAL",operationDate:currentDay,budgetMonth:month,allowanceExpense:true});
  return <Card className="personal-allowance-card"><div className="panel-heading"><div><span className="eyebrow-label">{tr("Личный лимит")}</span><h2><Wallet size={20}/>{tr("Деньги для себя в месяц")}</h2></div><MonthPicker value={month} label={tr("Месяц личных расходов")} max={moveCalendar(berlinToday().slice(0,7)+"-01","month",24).slice(0,7)} onChange={onMonthChange}/></div>
  {q.error?<ErrorNotice error={q.error}/>:!q.data?<Loading/>:<><div className="allowance-amounts"><div><span>{tr("На себя ·")}{" "}{monthName(month)}</span><strong data-testid="personal-allowance">{q.data.configured?formatMoney(q.data.amount!):tr("Не задано")}</strong></div><div><span>{tr("Потрачено")}</span><strong data-testid="personal-spending-total">{formatMoney(q.data.spent)}</strong></div><div><span>{tr("Осталось от лимита")}</span><strong className={q.data.exceeded?"warning-text":""} data-testid="personal-allowance-remaining">{q.data.remaining===null?"—":formatMoney(q.data.remaining)}</strong></div></div>
  {q.data.configured&&<ProgressBar value={q.data.percent} label={tr("Использование личного лимита")} tone={q.data.exceeded?"warning":"accent"} caption/>}

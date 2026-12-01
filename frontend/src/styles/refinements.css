@@ -45,8 +45,6 @@
 .collection-pages { display:flex;justify-content:center;align-items:center;gap:18px;margin:25px 0; }
 .overview-toolbar { flex-wrap:wrap;gap:12px; }
 .overview-toolbar>h2 { margin-right:auto; }
-.personal-plan-details { margin:22px 0; }
-.personal-plan-details>.personal-allowance-card { margin-top:14px; }
 .household-person-label { display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%; }
 .person-selection-mark { display:grid;place-items:center;flex-shrink:0;width:22px;height:22px;border:1px solid var(--border);border-radius:50%;font-size:12px; }
 .person-selection-mark.selected { color:white;background:var(--accent);border-color:var(--accent); }

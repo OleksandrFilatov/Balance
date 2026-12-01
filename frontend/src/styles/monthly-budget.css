@@ -1,0 +1,38 @@
+.monthly-budget[data-slot="card"] { gap:0;padding:20px;margin:18px 0;min-width:0; }
+.budget-heading,.budget-title,.budget-period { display:flex;align-items:center; }
+.budget-heading { justify-content:space-between;gap:12px;margin-bottom:16px; }
+.budget-title { gap:10px;min-width:0; }
+.monthly-budget h2 { font-size:15px;font-weight:650;margin:0;letter-spacing:-.2px; }
+.budget-calendar { display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);flex-shrink:0; }
+.budget-period { gap:12px;color:var(--muted-foreground);font-size:12px; }
+.budget-period>span:first-child { text-transform:capitalize; }
+.budget-info { display:flex;cursor:help;color:var(--muted-foreground); }
+.monthly-budget .budget-metrics { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px; }
+.budget-metric { display:flex;align-items:flex-start;gap:10px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:13px;background:var(--studio-soft,var(--muted)); }
+.budget-metric-icon { width:30px;height:30px;display:grid;place-items:center;flex-shrink:0;border-radius:9px;color:var(--muted-foreground);background:var(--card); }
+.budget-tone-forecast .budget-metric-icon { color:var(--accent);background:var(--accent-soft); }
+.budget-tone-income .budget-metric-icon { color:var(--green);background:var(--green-soft); }
+.budget-tone-expense .budget-metric-icon { color:var(--muted-foreground); }
+.budget-metric-copy { min-width:0;display:grid;gap:7px; }
+.budget-metric-copy>span { font-size:11px;line-height:1.4;color:var(--muted-foreground); }
+.budget-metric-copy strong { font-size:23px;font-weight:650;line-height:1.2;letter-spacing:-.5px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums; }
+.budget-metric-copy strong.is-negative { color:var(--danger); }
+.budget-footer { position:relative;border-top:1px solid var(--border);padding-top:12px;margin-top:16px;min-height:34px; }
+.budget-details { width:100%; }
+.budget-details>summary { display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;color:var(--muted-foreground);font-size:12px;min-height:30px;width:fit-content;max-width:calc(100% - 300px); }
+.budget-details>summary::-webkit-details-marker { display:none; }
+.budget-details>summary:hover { color:var(--accent); }
+.budget-count { display:grid;place-items:center;min-width:22px;height:20px;padding:0 5px;border-radius:6px;background:var(--muted);font-size:10px;font-variant-numeric:tabular-nums; }
+.budget-chevron { transition:transform .18s; }
+.budget-details[open] .budget-chevron { transform:rotate(180deg); }
+.budget-payment-link { position:absolute;right:0;top:12px;display:flex;align-items:center;min-height:30px;font-size:12px;font-weight:550;color:var(--accent); }
+.budget-payment-link:hover { text-decoration:underline;text-underline-offset:3px; }
+.budget-operations { margin-top:10px;border-top:1px solid var(--border); }
+.budget-operation { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border); }
+.budget-operation:last-child { border-bottom:0; }
+.budget-operation button,.budget-operation a { text-align:left;background:none;border:0;color:inherit;cursor:pointer;overflow-wrap:anywhere;min-width:0;font-size:13px; }
+.budget-operation small { display:block;margin-top:4px;color:var(--muted-foreground);font-size:11px; }
+.budget-operation b { white-space:nowrap;font-size:13px;font-weight:550;font-variant-numeric:tabular-nums; }
+@media(max-width:1000px) { .monthly-budget .budget-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.budget-metric-copy strong { font-size:22px; } }
+@media(max-width:600px) { .monthly-budget[data-slot="card"] { padding:16px;margin:16px 0; }.budget-heading { align-items:flex-start; }.budget-period { gap:8px;font-size:10px; }.budget-title { gap:8px; }.budget-calendar { width:28px;height:28px; }.monthly-budget h2 { font-size:13px; }.budget-metric { display:grid;grid-template-columns:24px minmax(0,1fr);padding:12px 10px;gap:8px; }.budget-metric-copy { display:contents; }.budget-metric-copy>span { min-height:28px; }.budget-metric-copy strong { grid-column:1/-1; }.budget-metric-icon { width:24px;height:24px; }.budget-metric-copy strong { font-size:20px; }.budget-metric-copy>span { font-size:10px; }.budget-footer { display:flex;flex-direction:column;gap:8px; }.budget-details>summary { max-width:100%;min-height:34px; }.budget-payment-link { position:static;min-height:34px;align-self:flex-start; } }
+@media(prefers-reduced-motion:reduce) { .budget-chevron { transition:none; } }

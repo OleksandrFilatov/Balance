@@ -188,7 +188,7 @@ button svg,a svg { flex-shrink:0; }
 .debt-auto-state>span { display:flex;align-items:center;gap:6px;font-size:11px; }
 .debt-auto-enabled { color:var(--accent); }
 .debt-auto-error { font-size:11px;line-height:1.6;margin:0; }
-.personal-allowance-card { padding:25px;margin:22px 0 0;gap:22px!important; }
+.personal-allowance-card { padding:25px;margin:22px 0;gap:22px!important; }
 .personal-allowance-card h2 { display:flex;align-items:center;gap:9px;font-size:18px;letter-spacing:-.4px;margin:0; }
 .personal-allowance-card h2>svg { color:var(--accent); }
 .personal-allowance-card>.panel-heading { flex-wrap:wrap;gap:16px; }

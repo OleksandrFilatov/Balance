@@ -1,3 +1,4 @@
+import {MonthlyBudget} from "@/components/monthly-budget";
 import { t as tr } from "@/i18n";
 import { Link } from "react-router";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Landmark, PiggyBank, Plus } from "lucide-react";
@@ -28,6 +29,7 @@ export function DashboardPage() {
       <div><h1>{tr("Мои финансы")}</h1><p>{tr("Деньги, расходы и ваши цели.")}</p></div>
     </header>
     <MoneyMonth {...selected} onChange={selected.setMonth}/>
+
     {currencies.length > 1 && <Select className="home-currency" aria-label={tr("Валюта обзора")} value={currency} onChange={e=>setCurrency(e.target.value)}>{currencies.map(c=><option key={c}>{c}</option>)}</Select>}
     <ErrorNotice error={money.error} retry={()=>void money.refetch()}/>
     {!money.data ? !money.error&&<Loading label={tr("Загружаем финансовый обзор")}/> : <div className="studio-finances">
@@ -38,8 +40,8 @@ export function DashboardPage() {
         <div className="balance-caption"><span className="balance-status-dot"/>{mode==="FORECAST"?tr("Перенос остатка + ожидаемые поступления"):mode==="HISTORY"?tr("По сохранённым операциям"):tr("На ваших счетах сейчас")}</div>
         <BalanceRemainder key={selected.month} money={money.data} period={period.data} testId="dashboard-after-mandatory"/>
         <div className="balance-actions">
-          <Button onClick={()=>openTransaction(undefined,undefined,{type:"INCOME"})}><Plus size={17}/>{tr("Добавить доход")}</Button>
-          <Button variant="secondary" onClick={()=>openTransaction(undefined,undefined,{type:"EXPENSE"})}><ArrowUpRight size={17}/>{tr("Добавить расход")}</Button>
+          <Button onClick={()=>openTransaction(undefined,undefined,{type:"INCOME",budgetMonth:selected.month})}><Plus size={17}/>{tr("Добавить доход")}</Button>
+          <Button variant="secondary" onClick={()=>openTransaction(undefined,undefined,{type:"EXPENSE",budgetMonth:selected.month})}><ArrowUpRight size={17}/>{tr("Добавить расход")}</Button>
           <Link to={"/money?month="+selected.month} aria-label={tr("Перейти в мои деньги")} className="balance-open"><ArrowUpRight size={21}/></Link>
         </div>
       </section>
@@ -49,6 +51,7 @@ export function DashboardPage() {
         <MandatoryPayments money={money.data} period={period.data}/>
       </Card>
     </div>}
+<MonthlyBudget month={selected.month} currency={currency}/>
     {period.data&&<MoneyPeriodNote period={period.data}/>}
     <div className="studio-snapshot">
       <Link className="snapshot-card" to="/savings"><span className="snapshot-icon"><PiggyBank size={20}/></span><div><span>{tr("Отложено на цели сейчас · EUR")}</span><strong data-testid="savings-total">{savings.data?formatMoney(savings.data.reserved):savings.error?tr("Не удалось загрузить"):"—"}</strong></div><ArrowUpRight className="snapshot-arrow" size={18}/></Link>

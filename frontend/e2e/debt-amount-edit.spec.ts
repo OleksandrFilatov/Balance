@@ -10,7 +10,7 @@ test('unpaid debt amount can be edited directly from the card without moving mon
  const response=await page.request.post('/api/debts',{headers:{...headers,[csrf.headerName]:csrf.token,'Idempotency-Key':randomUUID()},data:{terms:{name,creditor:name,description:'Synthetic debt',kind:'PERSONAL',annualRate:null,monthlyPayment:null,nextPayment:'2027-01-15'},originalAmount:'500',openingRemaining:'500',currency:'EUR',origin:'EXISTING',accountId:null,operationDate:null}});
  expect(response.ok(),await response.text()).toBe(true);const debt=await response.json(),before=await read('/balances');
  await page.goto('/debts');await page.getByLabel('Имя пользователя',{exact:true}).fill('ui-test');await page.getByLabel('Пароль',{exact:true}).fill('isolated-browser-tests-only-12345');await page.getByRole('button',{name:'Войти в Balance',exact:true}).click();
- const card=page.locator('[data-debt-id="'+debt.id+'"]');await card.getByRole('button',{name:'Изменить: '+name,exact:true}).click();
+ const card=page.locator('[data-debt-id="'+debt.id+'"]');await expect(card.getByText('Synthetic debt',{exact:true})).toBeVisible();await card.getByRole('button',{name:'Изменить: '+name,exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Редактировать обязательство',exact:true});
  await expect(dialog.getByLabel('Ежемесячный платёж, EUR',{exact:true})).toHaveCount(0);
  await dialog.getByText('Ежемесячный',{exact:true}).click();await expect(dialog.getByRole('radio',{name:'Ежемесячный',exact:true})).toBeChecked();await dialog.getByLabel('Ежемесячный платёж, EUR',{exact:true}).fill('50');

@@ -21,6 +21,8 @@ interface Actions {
       scope?: "PERSONAL" | "HOUSEHOLD";
       categoryId?: string;
       operationDate?: string;
+      budgetMonth?: string;
+      allowanceExpense?: boolean;
     },
   ) => void;
   notify: (message: string) => void;
@@ -36,6 +38,8 @@ export function FinanceUiProvider({ children }: { children: ReactNode }) {
       scope?: "PERSONAL" | "HOUSEHOLD";
       categoryId?: string;
       operationDate?: string;
+      budgetMonth?: string;
+      allowanceExpense?: boolean;
     };
   } | null>(null);
   const [toast, setToast] = useState<{ message: string; id: number } | null>(

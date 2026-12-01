@@ -21,6 +21,6 @@ public class TransactionMapper {
         t.getUpdatedAt(),
         t.getVersion(),
         t.getDebtId(),
-        t.getRecurringId(),t.getHouseholdPaymentId());
+        t.getRecurringId(),t.getHouseholdPaymentId(),t.getBudgetMonth(),t.isAllowanceExpense());
   }
 }

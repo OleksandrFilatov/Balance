@@ -1,0 +1,115 @@
+/* A quieter shared layout. Financial states and actions stay in their existing components. */
+.everyday-shell .page-heading,.studio-heading { margin-bottom:18px;gap:12px; }
+.everyday-shell .page-heading h1,.studio-heading h1 { font-size:26px;letter-spacing:-.7px; }
+.everyday-shell .page-heading p,.studio-heading>div>p { font-size:12px;line-height:1.5;margin-top:5px; }
+.everyday-shell h2 { font-size:15px;letter-spacing:-.2px; }
+.everyday-shell [data-slot="card"],.everyday-shell .snapshot-card,.everyday-shell .home-goal-widget { border-radius:14px;box-shadow:none; }
+.everyday-shell .button { border-radius:8px;min-height:40px;font-size:12px; }
+.everyday-shell .button-icon { min-width:36px;min-height:36px; }
+.everyday-shell .button-small { min-height:36px; }
+.everyday-shell .studio-finances { gap:14px;grid-template-columns:1.25fr 1fr;align-items:start; }
+.everyday-shell .studio-balance { padding:22px;border-radius:16px;box-shadow:none; }
+.everyday-shell .studio-balance::before { display:none; }
+.everyday-shell .studio-balance>strong { font-size:38px;letter-spacing:-1.2px;margin:18px 0 8px; }
+.everyday-shell .balance-caption { font-size:11px; }
+.everyday-shell .balance-remainder { margin-top:16px;padding-top:16px; }
+.everyday-shell .balance-remainder>strong { font-size:27px;letter-spacing:-.6px; }
+.everyday-shell .balance-remainder>span,.everyday-shell .balance-remainder>small { font-size:11px;line-height:1.5; }
+.everyday-shell .balance-actions { margin-top:18px;gap:8px; }
+.everyday-shell .balance-actions .button { min-height:38px;padding:8px 12px; }
+.everyday-shell .studio-month { padding:20px!important; }
+.everyday-shell .studio-card-label { font-size:13px; }
+.everyday-shell .studio-flow { padding:16px 0;gap:10px; }
+.everyday-shell .studio-flow strong { font-size:24px;letter-spacing:-.5px; }
+.everyday-shell .studio-flow>div>span { font-size:11px;margin-bottom:4px; }
+.everyday-shell .flow-symbol { width:30px;height:30px;border-radius:9px; }
+.everyday-shell .flow-symbol svg { width:17px;height:17px; }
+.everyday-shell .mandatory-icon { width:22px;height:22px;background:transparent;border-radius:0; }
+.everyday-shell .mandatory-row { min-height:34px;padding:5px 0;font-size:12px;gap:8px; }
+.everyday-shell .mandatory-total { padding-top:10px;margin-top:8px;font-size:12px; }
+.everyday-shell .mandatory-payments>p { font-size:11px;line-height:1.5; }
+.everyday-shell .studio-snapshot { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0; }
+.everyday-shell .snapshot-card { padding:16px;gap:10px; }
+.everyday-shell .snapshot-icon { width:30px;height:30px;border-radius:9px; }
+.everyday-shell .snapshot-card strong { font-size:21px;margin-top:5px; }
+.everyday-shell .snapshot-card>div>span { font-size:11px; }
+.everyday-shell .monthly-budget[data-slot="card"] { padding:16px;gap:0;margin:16px 0; }
+.everyday-shell .budget-calendar,.everyday-shell .budget-metric-icon { background:transparent;color:var(--muted-foreground);width:22px;height:22px;border-radius:0; }
+.everyday-shell .budget-heading { margin-bottom:12px; }
+.everyday-shell .budget-metric { padding:4px 14px;background:transparent;border:0;border-right:1px solid var(--border);border-radius:0;gap:8px; }
+.everyday-shell .budget-metric:first-child { padding-left:0; }
+.everyday-shell .budget-metric:last-child { border-right:0; }
+.everyday-shell .budget-metric-copy strong { font-size:21px;letter-spacing:-.3px; }
+.everyday-shell .budget-footer { margin-top:12px;padding-top:10px; }
+.everyday-shell .budget-payment-link { top:10px; }
+.everyday-shell .daily-panel,.everyday-shell .personal-allowance-card,.everyday-shell .household-transfer,.everyday-shell .salary-receipts,.everyday-shell .work-earnings,.everyday-shell .statistics-chart-card { padding:18px;gap:14px!important; }
+.everyday-shell .home-section,.everyday-shell .home-extra-card,.everyday-shell .household-person-total { padding:16px;gap:12px!important; }
+.everyday-shell .household-person-total>strong,.everyday-shell .allowance-amounts strong { font-size:27px;letter-spacing:-.7px; }
+.everyday-shell .home-goal-widget { padding:16px;background:var(--card); }
+.everyday-shell .home-goal-symbol { background:var(--muted);color:var(--muted-foreground); }
+.everyday-shell .home-goal-value>strong { font-size:24px; }
+.everyday-shell .home-goal-top { margin-bottom:12px; }
+.everyday-shell .recurring-rule { gap:10px!important; }
+.everyday-shell .recurring-rule-icon { width:30px;height:30px;border-radius:8px; }
+.everyday-shell .debt-queue-grid .compact-debt { padding:16px;gap:12px!important;border-radius:14px; }
+.everyday-shell .debt-queue-values strong { font-size:24px; }
+.everyday-shell .debt-mini-segment>span { font-size:10px; }
+.everyday-shell .debt-mini-segment>b { font-size:11px; }
+.everyday-shell .money-entry { padding-top:12px;padding-bottom:12px; }
+.everyday-shell .entry-icon { width:32px;height:32px;border-radius:9px; }
+.dialog-content { padding:22px;border-radius:16px;gap:16px; }
+.dialog-heading { margin-bottom:16px; }
+.dialog-title { font-size:21px;letter-spacing:-.4px; }
+.dialog-description { font-size:12px;line-height:1.5;margin-top:5px; }
+.dialog-content .form-stack { gap:14px; }
+.dialog-content .field { gap:7px; }
+.dialog-content .field-label { font-size:12px; }
+.dialog-content .input { min-height:42px;padding:9px 12px;border-radius:9px;font-size:14px; }
+.dialog-content textarea.input { min-height:76px; }
+.dialog-content .amount-input { font-size:20px;min-height:46px; }
+.dialog-content .button { min-height:40px;padding:8px 13px;border-radius:9px;font-size:12px; }
+.dialog-content .button-icon { min-width:36px;min-height:36px;padding:6px; }
+.dialog-content .segmented { padding:3px;border-radius:9px; }
+.dialog-content .segmented>button { min-height:36px;font-size:12px;padding:7px 5px; }
+.dialog-content .category-tools { gap:6px; }
+.dialog-content .category-tools .button { min-height:32px;padding:5px 8px;font-size:11px; }
+.dialog-content .form-note,.dialog-content .field-hint { font-size:11px;line-height:1.5; }
+.dialog-footer { margin-top:16px;padding-top:14px;gap:8px; }
+.form-help { font-size:11px;line-height:1.5;color:var(--muted-foreground); }
+.form-help summary { cursor:pointer;width:fit-content;min-height:24px; }
+.form-help p { margin:8px 0 0; }
+.transaction-dates { display:grid;gap:12px; }
+.transaction-dates .form-grid { align-items:start; }
+.transaction-budget-toggle { display:flex;align-items:center;gap:9px;font-size:12px;color:var(--muted-foreground);cursor:pointer;min-height:28px; }
+.dialog-content .transaction-budget-toggle input { width:17px;height:17px;min-height:17px;flex:0 0 17px;padding:0;accent-color:var(--primary);cursor:pointer; }
+.date-input-control { position:relative;min-width:0; }
+.dialog-content .date-input-field { width:100%;padding-right:42px; }
+.date-input-field::-webkit-calendar-picker-indicator { display:none; }
+.dialog-content .date-input-trigger { position:absolute;right:3px;top:3px;width:36px;height:36px;min-height:36px;min-width:36px;padding:7px;color:var(--muted-foreground); }
+.date-input-calendar { position:absolute;top:calc(100% + 6px);left:0;z-index:110;width:280px;max-width:calc(100vw - 72px);padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--foreground);box-shadow:0 10px 32px #0002; }
+.date-input-heading { display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:6px; }
+.date-input-heading strong { font-size:13px;text-transform:capitalize;text-align:center; }
+.date-input-weekdays,.date-input-days { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center; }
+.date-input-weekdays { font-size:10px;color:var(--muted-foreground);padding:6px 0; }
+.dialog-content .date-input-days>.button { min-width:0;min-height:32px;padding:4px 0;font-size:12px; }
+.date-input-days>.button[aria-pressed="true"] { background:var(--primary);color:var(--primary-foreground); }
+.date-input-days>.button[aria-current="date"] { box-shadow:inset 0 0 0 1px var(--primary); }
+.date-input-footer { display:flex;align-items:center;justify-content:space-between;gap:4px;border-top:1px solid var(--border);padding-top:6px;margin-top:6px; }
+.dialog-content .date-input-footer>.button { min-height:30px;padding:5px 7px;font-size:11px; }
+@media(max-width:1050px) { .everyday-shell .studio-finances { grid-template-columns:minmax(0,1fr); }.everyday-shell .budget-metric:nth-child(2) { border-right:0; }.everyday-shell .budget-metric:nth-child(3) { padding-left:0; } }
+@media(max-width:640px) {
+ .everyday-shell .page-heading h1,.studio-heading h1 { font-size:24px; }
+ .everyday-shell .studio-balance { padding:18px; }
+ .everyday-shell .studio-balance>strong { font-size:32px; }
+ .everyday-shell .balance-remainder>strong { font-size:25px; }
+ .everyday-shell .studio-month { padding:18px!important; }
+ .everyday-shell .studio-snapshot { grid-template-columns:1fr; }
+ .everyday-shell .budget-metric { padding:4px 8px; }
+ .everyday-shell .budget-metric-copy strong { font-size:21px; }
+ .everyday-shell .home-goal-grid { gap:12px; }
+ .dialog-content { padding:18px;border-radius:15px; }
+ .dialog-title { font-size:20px; }
+ .dialog-content .form-stack { gap:12px; }
+ .dialog-content .input { font-size:16px; }
+ .dialog-content .amount-input { font-size:20px; }
+}

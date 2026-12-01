@@ -30,7 +30,7 @@ export function HouseholdMonthPayments({statement,person}:{statement:HouseholdSt
  const currentSchedule=scheduleFor(current);
  const controls=<>
   <Card className="household-month-payment"><div><span className="form-note">{monthName(current.month)}</span><h2>{unpaid(current)?tr("Оплата за месяц"):tr("Месяц оплачен")}</h2><p>{person==="mine"?tr("Можно оплатить всю сумму или часть. С вашего счёта спишется только подтверждённая сумма."):tr("Оплата: {0}. Отмечается отдельно, без списания с вашего счёта.",names.partner)}</p></div>
-   <div className="household-settlement-actions"><Button disabled={future||amount===null||!unpaid(current)} onClick={()=>setPay(current)}><Check size={17}/>{future?tr("Будущий месяц"):!unpaid(current)?tr("Оплачено"):person==="mine"?deferredNow(currentSchedule)&&cents(currentSchedule?.payable??"0")===0n?tr("Оплатить раньше"):tr("Оплатить месяц"):tr("Отметить оплату: {0}",names.partner)}</Button>
+   <div className="household-settlement-actions"><Button disabled={amount===null||!unpaid(current)} onClick={()=>setPay(current)}><Check size={17}/>{future?tr("Оплатить раньше"):!unpaid(current)?tr("Оплачено"):person==="mine"?deferredNow(currentSchedule)&&cents(currentSchedule?.payable??"0")===0n?tr("Оплатить раньше"):tr("Оплатить месяц"):tr("Отметить оплату: {0}",names.partner)}</Button>
    {person==="mine"&&current.month<"9999-12"&&amount!==null&&unpaid(current)&&cents(currentSchedule?.payable??amount)>0n&&<Button variant="secondary" onClick={()=>setDefer(current)}><CalendarArrowUp size={16}/>{tr("Перенести на следующий месяц")}</Button>}</div>
   </Card>
   <ErrorNotice error={undo.error}/>

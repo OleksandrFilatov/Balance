@@ -1,6 +1,6 @@
+import {MonthlyBudget} from "@/components/monthly-budget";
 import { t as tr } from "@/i18n";
 import { useState } from "react";
-import { useSearchParams } from "react-router";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -23,9 +23,10 @@ import {MoneyMonth,MoneyPeriodNote,useMoneyMonth} from "@/components/money-month
 import {BalanceWater} from "@/components/balance-water";
 import {MandatoryPayments} from "@/components/mandatory-payments";
 import {ExpectedIncomeSources} from "@/components/expected-income-sources";
+import {SalaryReceiptDialog} from "@/components/salary-receipts";
 import { useFinanceUi } from "@/providers/finance-ui";
 export function MoneyPage() {
-  const [params] = useSearchParams();
+  const [salaryOpen,setSalaryOpen]=useState(false);
   const selected=useMoneyMonth(),range=calendarRange(selected.month+"-01","month");
   const { currency, currencies, setCurrency } = useDisplayCurrency(),
     period = useMoneyPeriod(currency,selected.month),
@@ -47,17 +48,18 @@ export function MoneyPage() {
         description={tr("Что пришло, что потрачено и что осталось.")}
       />
       <MoneyMonth {...selected} onChange={month=>{setPage(0);selected.setMonth(month);}}/>
-      <div className="money-actions">
+
+<div className="money-actions">
         <Button
           onClick={() =>
-            openTransaction(undefined, accountId, { type: "INCOME" })
+            openTransaction(undefined, accountId, { type: "INCOME",budgetMonth:selected.month })
           }
         >
           <ArrowDownLeft size={18} />{" "}{tr("Добавить доход")}{" "}</Button>
         <Button
           variant="secondary"
           onClick={() =>
-            openTransaction(undefined, accountId, { type: "EXPENSE" })
+            openTransaction(undefined, accountId, { type: "EXPENSE",budgetMonth:selected.month })
           }
         >
           <ArrowUpRight size={18} />{" "}{tr("Добавить расход")}{" "}</Button>
@@ -73,7 +75,9 @@ export function MoneyPage() {
             ))}
           </Select>
         )}
+        <Button variant="secondary" onClick={()=>setSalaryOpen(true)}>{tr("Зарплата / аванс")}</Button>
       </div>
+      {salaryOpen&&<SalaryReceiptDialog close={()=>setSalaryOpen(false)}/>}
       {query.error ? (
         <ErrorNotice error={query.error} retry={() => void query.refetch()} />
       ) : !query.data ? (
@@ -103,16 +107,14 @@ export function MoneyPage() {
             <summary>{tr("Как считается остаток после платежей")}</summary>
             <p>{" "}{tr("Текущие деньги минус")}{" "}{formatMoney(query.data.mandatory, currency)}{" "}{" "}{tr("неоплаченных планов до")}{" "}{query.data.until}{tr(", включая просроченные. Будущие доходы не прибавляются. Коммуналка учитывается только в вашей доле: постоянные платежи — по зарплатам, дополнительные — 50/50. Личные платежи и долги учитываются полностью. Резервы накоплений повторно не вычитаются. Для долга с единственным сроком без месячного платежа учитывается весь оставшийся долг к этой дате.")}{" "}</p>
           </details>}
+<MonthlyBudget month={selected.month} currency={currency}/>
           {period.data&&<MoneyPeriodNote period={period.data}/>}
           {query.data.unknownObligations !== "0" && (
             <p role="status" className="savings-warning">{" "}{tr("Уточните суммы обязательств или зарплаты для распределения коммуналки. Пока точный остаток после ваших платежей не определён.")}{" "}</p>
           )}
         </>
       )}
-      {currency==="EUR"&&<details className="daily-details personal-plan-details" open={params.get("view")==="personal"?true:undefined}>
-        <summary>{tr("Деньги для себя в месяц")}</summary>
-        <PersonalAllowance month={selected.month} accountId={accountId} onMonthChange={month=>{setPage(0);selected.setMonth(month);}}/>
-      </details>}
+      {currency==="EUR"&&<PersonalAllowance month={selected.month} accountId={accountId} onMonthChange={month=>{setPage(0);selected.setMonth(month);}}/>}
       <Card className="daily-panel" data-testid="money-history">
         <div className="panel-heading">
           <h2>{tr("Операции выбранного месяца")}</h2>

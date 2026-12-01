@@ -67,6 +67,10 @@ public class FinancialTransaction {
 
   @Column(nullable = false)
   private LocalDate operationDate;
+  private LocalDate budgetMonth;
+  private boolean allowanceExpense=true;
+  public boolean isAllowanceExpense(){return allowanceExpense;}
+  public String getBudgetMonth(){return budgetMonth==null?null:YearMonth.from(budgetMonth).toString();}
 
   @Column(nullable = false, length = 2000)
   private String description;
@@ -111,6 +115,8 @@ public class FinancialTransaction {
     this.category = category;
     this.scope = data.scope();
     this.operationDate = data.operationDate();
+    this.budgetMonth=data.budgetMonth()==null?null:YearMonth.parse(data.budgetMonth()).atDay(1);
+    this.allowanceExpense=data.allowanceExpense()==null||data.allowanceExpense();
     this.description = data.description();
     this.status = data.status();
     this.updatedAt = Instant.now();

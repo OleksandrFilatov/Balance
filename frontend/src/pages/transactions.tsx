@@ -140,7 +140,7 @@ export function TransactionsPage() {
               >
                 <option value="">{tr("Любое")}</option>
                 <option value="PERSONAL">{tr("Личное")}</option>
-                <option value="HOUSEHOLD">{tr("Домашнее")}</option>
+                <option value="HOUSEHOLD">{tr("Для дома")}</option>
               </Select>
             </Field>
           )}

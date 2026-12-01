@@ -14,15 +14,32 @@ public class SalaryScheduleService {
   public static final UUID SALARY_CATEGORY=UUID.fromString("00000000-0000-0000-0002-000000000001");
   private final JdbcTemplate jdbc;
   private final Clock clock;
-  public SalaryScheduleService(JdbcTemplate jdbc,@org.springframework.beans.factory.annotation.Value("${balance.time-zone:Europe/Berlin}") String zone){this.jdbc=jdbc;clock=Clock.system(ZoneId.of(zone));}
+  private final com.balance.app.work.WorkCalendarService work;
+  public SalaryScheduleService(JdbcTemplate jdbc,com.balance.app.work.WorkCalendarService work,@org.springframework.beans.factory.annotation.Value("${balance.time-zone:Europe/Berlin}") String zone){this.jdbc=jdbc;this.work=work;clock=Clock.system(ZoneId.of(zone));}
+  public BigDecimal plannedAmount(YearMonth month){
+    var rows=jdbc.queryForList("select mine,mine_source from household_monthly_income where month=?",month.atDay(1));
+    if(rows.isEmpty())return work.get(month.toString()).payroll().net();
+    var row=rows.getFirst();var saved=(BigDecimal)row.get("mine");
+    if(!"SHIFTS".equals(row.get("mine_source")))return saved;
+    var net=work.get(month.toString()).payroll().net();return net==null?saved:net;
+  }
   public record Receipt(String workMonth,LocalDate date,BigDecimal amount){}
   public static LocalDate defaultDate(YearMonth work){
     return work.getYear()==9999&&work.getMonthValue()==12?work.atEndOfMonth():work.plusMonths(1).atDay(15);
   }
-  public List<Receipt> receipts(YearMonth cashMonth){
+  private List<Receipt> plannedReceipts(YearMonth cashMonth){
     var candidates=jdbc.query("select month,mine,mine_receipt_date from household_monthly_income where month<=? and mine>0 and (mine_receipt_date between ? and ? or mine_receipt_date is null and month=?) order by month",
         (rs,n)->{var work=YearMonth.from(rs.getObject("month",LocalDate.class));var date=rs.getObject("mine_receipt_date",LocalDate.class);return new Receipt(work.toString(),date==null?defaultDate(work):date,rs.getBigDecimal("mine"));},cashMonth.atEndOfMonth(),cashMonth.atDay(1),cashMonth.atEndOfMonth(),cashMonth.minusMonths(1).atDay(1));
-    return candidates.stream().filter(r->YearMonth.from(r.date()).equals(cashMonth)).map(r->{
+    return candidates.stream().filter(r->YearMonth.from(r.date()).equals(cashMonth)).map(r->new Receipt(r.workMonth(),r.date(),plannedAmount(YearMonth.parse(r.workMonth())))).sorted(Comparator.comparing(Receipt::date).thenComparing(Receipt::workMonth)).toList();
+  }
+  /** A dated salary entry covers the work-month plan; it cannot add a second full salary. */
+  public BigDecimal remainingPendingSalary(YearMonth cashMonth,BigDecimal pending){
+    if(pending.signum()==0||plannedReceipts(cashMonth).isEmpty())return pending;
+    var remaining=receipts(cashMonth).stream().map(r->uncovered(r,cashMonth)).reduce(BigDecimal.ZERO,BigDecimal::add).subtract(unassignedReceived(cashMonth,"EUR")).max(BigDecimal.ZERO);
+    return pending.min(remaining);
+  }
+  public List<Receipt> receipts(YearMonth cashMonth){
+    return plannedReceipts(cashMonth).stream().map(r->{
       var paid=jdbc.queryForMap("select coalesce(sum(t.amount) filter(where t.operation_date<?),0) prior,coalesce(bool_or(s.part='FINAL'),false) finished from salary_receipts s join financial_transactions t on t.id=s.transaction_id where s.work_month=? and not t.deleted and t.type='INCOME' and t.category_id=? and t.currency='EUR' and t.status='CONFIRMED' and t.operation_date<=?",cashMonth.atDay(1),YearMonth.parse(r.workMonth()).atDay(1),SALARY_CATEGORY,LocalDate.now(clock));
       return new Receipt(r.workMonth(),r.date(),Boolean.TRUE.equals(paid.get("finished"))?BigDecimal.ZERO:r.amount().subtract((BigDecimal)paid.get("prior")).max(BigDecimal.ZERO));
     }).sorted(Comparator.comparing(Receipt::date).thenComparing(Receipt::workMonth)).toList();

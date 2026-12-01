@@ -105,6 +105,7 @@ export function DebtsPage() {
                     {d.status!=="ACTIVE"?<small>{status(d.status)}</small>:d.terms.nextPayment&&d.terms.nextPayment<todayInBerlin?<small>{tr("Просрочен")}</small>:d.terms.nextPayment===todayInBerlin?<small>{tr("Сегодня")}</small>:null}
                   </div>
                 </div>
+                {d.terms.description?.trim()&&<p className="debt-card-description" title={d.terms.description}>{d.terms.description}</p>}
                 <div className="debt-queue-values">
                   <div><span>{tr("Осталось")}</span><strong>{formatMoney(d.remaining)}</strong></div>
                   {d.terms.monthlyPayment&&<div><span>{tr("Взнос в месяц")}</span><b>{formatMoney(d.terms.monthlyPayment)}</b></div>}

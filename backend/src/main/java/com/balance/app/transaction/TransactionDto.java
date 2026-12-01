@@ -21,7 +21,11 @@ public final class TransactionDto {
       FinanceScope scope,
       @NotNull LocalDate operationDate,
       @Size(max = 2000) String description,
-      @NotNull TransactionStatus status) {}
+      @NotNull TransactionStatus status,
+      @Pattern(regexp="[0-9]{4}-(0[1-9]|1[0-2])") String budgetMonth,Boolean allowanceExpense) {
+    public Write(TransactionType type,BigDecimal amount,String currency,UUID debitAccountId,UUID creditAccountId,UUID categoryId,FinanceScope scope,LocalDate operationDate,String description,TransactionStatus status){this(type,amount,currency,debitAccountId,creditAccountId,categoryId,scope,operationDate,description,status,null);}
+    public Write(TransactionType type,BigDecimal amount,String currency,UUID debitAccountId,UUID creditAccountId,UUID categoryId,FinanceScope scope,LocalDate operationDate,String description,TransactionStatus status,String budgetMonth){this(type,amount,currency,debitAccountId,creditAccountId,categoryId,scope,operationDate,description,status,budgetMonth,null);}
+  }
 
   public record Update(@NotNull @Valid Write transaction, @NotNull @PositiveOrZero Long version) {}
 
@@ -41,7 +45,7 @@ public final class TransactionDto {
       Instant updatedAt,
       long version,
       UUID debtId,
-      UUID recurringId, UUID householdPaymentId) {}
+      UUID recurringId, UUID householdPaymentId,String budgetMonth,boolean allowanceExpense) {}
 
   public record Filter(
       LocalDate from,

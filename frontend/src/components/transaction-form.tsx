@@ -22,12 +22,13 @@ import type {
   TransactionWrite,
 } from "@/api/types";
 import { useAccounts, useCategories, useRefreshFinance } from "@/api/queries";
-import { normalizeMoney } from "@/lib/money";
+import { normalizeMoney,formatMoney } from "@/lib/money";
 import { today } from "@/lib/dates";
 import { useFinanceUi } from "@/providers/finance-ui";
 import { Dialog } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Field, Input, Select, Textarea } from "./ui/input";
+import { DateInput } from "./ui/date-input";
 import { EmptyState, ErrorNotice, Loading } from "./feedback";
 import {DeleteMoneyOperation} from "./recurring-actions";
 export const typeLabels = () => ({
@@ -35,7 +36,7 @@ export const typeLabels = () => ({
   EXPENSE: tr("Расход"),
   TRANSFER: tr("Перевод"),
 } as const);
-type Defaults = { type?: TransactionType; scope?: Scope; categoryId?: string; operationDate?: string };
+type Defaults = { type?: TransactionType; scope?: Scope; categoryId?: string; operationDate?: string; budgetMonth?:string; allowanceExpense?:boolean };
 export function TransactionForm({
   transaction,
   accountId,
@@ -200,6 +201,12 @@ function Editor({
     [busy, setBusy] = useState(false),
     [uncertain, setUncertain] = useState(false);
   const future=date>today();
+  const showStatus=future||!!transaction||status==="PENDING"||window.location.pathname==="/transactions";
+  const [budgetMonth,setBudgetMonth]=useState(transaction?.budgetMonth??defaults?.budgetMonth??"");
+  const [differentMonth,setDifferentMonth]=useState(() => {
+    return !!transaction?.budgetMonth && transaction.budgetMonth!==transaction.operationDate.slice(0,7);
+  });
+  const [allowanceExpense,setAllowanceExpense]=useState(transaction?.allowanceExpense??defaults?.allowanceExpense??false);
   const [newCategory, setNewCategory] = useState<string | null>(null),
     [manageCategories, setManageCategories] = useState(false);
   const key = useRef(crypto.randomUUID()),
@@ -284,6 +291,8 @@ function Editor({
               operationDate: date,
               description: description.trim(),
               status:future?"PENDING":status,
+              budgetMonth:type==='TRANSFER'||!differentMonth?null:budgetMonth||null,
+              allowanceExpense:type==='EXPENSE'&&scope==='PERSONAL'&&allowanceExpense,
             };
       if (
         !body.operationDate ||
@@ -325,7 +334,7 @@ function Editor({
               ? tr("Добавить доход")
               : tr("Перевести деньги")
       }
-      description={tr("Остатки и статистика обновятся после сохранения.")}
+      description={tr("Укажите сумму и дату.")}
       busy={busy || categoryMutation.isPending}
     >
       <form onSubmit={submit} className="form-stack">
@@ -360,7 +369,7 @@ function Editor({
                 </button>
               ))}
           </div>
-          <Field label={tr("Сумма, {0}", currency)}>
+          <Field label={tr("Сумма, {0}", currency)} hint={transaction?.expectedAmount!==undefined?tr("Сейчас осталось получить: {0}. Полный план зарплаты меняется в настройках зарплаты.",formatMoney(transaction.expectedAmount,currency)):undefined}>
             <Input
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
@@ -372,6 +381,34 @@ function Editor({
               autoComplete="off"
             />
           </Field>
+          <div className="transaction-dates">
+            <div className={showStatus ? "form-grid" : undefined}>
+              <Field
+                label={tr(type === "INCOME" ? "Дата получения денег" : type === "EXPENSE" ? "Дата оплаты" : "Дата операции")}
+                hint={type === "TRANSFER" ? undefined : tr(type === "INCOME" ? "Когда деньги пришли или должны прийти." : "Когда оплатили или планируете оплатить.")}
+              >
+                <DateInput value={date} onChange={setDate} required/>
+              </Field>
+              {showStatus&&<Field label={tr("Статус")}>
+                <Select value={future?"PENDING":status} disabled={future} onChange={e=>setStatus(e.target.value as Status)}>
+                  <option value="CONFIRMED">{tr(type === "INCOME" ? "Уже получено" : type === "EXPENSE" ? "Уже оплачено" : "Подтверждена")}</option>
+                  <option value="PENDING">{tr("Ожидает")}</option>
+                </Select>
+              </Field>}
+            </div>
+            {type !== "TRANSFER" && <>
+              <label className="transaction-budget-toggle">
+                <Input type="checkbox" checked={differentMonth} onChange={e=>{
+                  setDifferentMonth(e.target.checked);
+                  if(e.target.checked&&!budgetMonth) setBudgetMonth(date.slice(0,7));
+                }}/>
+                <span>{tr("Учесть в другом месяце")}</span>
+              </label>
+              {differentMonth && <Field label={tr("Для какого месяца")} hint={tr(type === "INCOME" ? "Например: получили в ноябре, а деньги — на декабрь." : "Например: оплатили в ноябре, а расход — за декабрь.")}>
+                <Input type="month" value={budgetMonth} onChange={e=>setBudgetMonth(e.target.value)} min="0001-01" max="9999-12" required/>
+              </Field>}
+            </>}
+          </div>
           {(available.length > 1 || type === "TRANSFER") && (
             <div className={type === "TRANSFER" ? "form-grid" : ""}>
               <Field label={type === "INCOME" ? tr("На счёт") : tr("Со счёта")}>
@@ -476,20 +513,25 @@ function Editor({
                 </div>
               )}
               {type === "EXPENSE" && (
-                <Field label={tr("Назначение")}>
+                <Field label={tr("Назначение")} hint={tr(scope==='HOUSEHOLD'
+                  ? "Общие покупки для дома: продукты и вещи для быта. Укажите сумму, которую платите вы."
+                  : allowanceExpense
+                    ? "Трата уменьшает месячный лимит «Деньги для себя»."
+                    : "Расход из общего баланса. Лимит «Деньги для себя» остаётся прежним.")}>
                   <div className="segmented scope-toggle">
                     {(
                       [
-                        ["PERSONAL", tr("Личное")],
-                        ["HOUSEHOLD", tr("Домашнее")],
+                        ["ALLOWANCE", tr("На себя")],
+                        ["PERSONAL", tr("Обычная трата")],
+                        ["HOUSEHOLD", tr("Для дома")],
                       ] as const
                     ).map(([value, label]) => (
                       <button
                         key={value}
                         type="button"
-                        aria-pressed={scope === value}
-                        onClick={() => setScope(value)}
-                        className={scope === value ? "selected" : ""}
+                        aria-pressed={value==='ALLOWANCE'?scope==='PERSONAL'&&allowanceExpense:value==='PERSONAL'?scope==='PERSONAL'&&!allowanceExpense:scope==='HOUSEHOLD'}
+                        onClick={() => {setScope(value==='HOUSEHOLD'?'HOUSEHOLD':'PERSONAL');setAllowanceExpense(value==='ALLOWANCE');}}
+                        className={(value==='ALLOWANCE'?scope==='PERSONAL'&&allowanceExpense:value==='PERSONAL'?scope==='PERSONAL'&&!allowanceExpense:scope==='HOUSEHOLD')?'selected':''}
                       >
                         {label}
                       </button>
@@ -499,31 +541,10 @@ function Editor({
               )}
             </>
           )}
+
             <Field label={tr("Описание (необязательно)")}>
               <Textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder={tr("За что эта операция?")} maxLength={2000} rows={2}/>
             </Field>
-              <div className="form-grid">
-                <Field label={tr("Дата операции")}>
-                  <Input
-                    type="date"
-                    value={date}
-                    min="0001-01-01"
-                    max="9999-12-31"
-                    onChange={(e) => setDate(e.target.value)}
-                    required
-                  />
-                </Field>
-                {(future||!!transaction||status==="PENDING"||window.location.pathname==="/transactions")&&<Field label={tr("Статус")}>
-                  <Select
-                    value={future?"PENDING":status}
-                    disabled={future}
-                    onChange={(e) => setStatus(e.target.value as Status)}
-                  >
-                    <option value="CONFIRMED">{tr("Подтверждена")}</option>
-                    <option value="PENDING">{tr("Ожидает")}</option>
-                  </Select>
-                </Field>}
-              </div>
         </fieldset>
         <ErrorNotice error={error} />
         {uncertain && (

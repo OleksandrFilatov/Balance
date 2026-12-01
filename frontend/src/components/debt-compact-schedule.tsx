@@ -5,7 +5,7 @@ import {useDebtPlan,type Debt} from "@/api/debts";
 import {formatMoney} from "@/lib/money";
 import {Button} from "./ui/button";
 
-const monthLabel=(date:string)=>new Intl.DateTimeFormat(getLocale(),{month:"short",year:"2-digit",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
+const monthLabel=(date:string)=>new Intl.DateTimeFormat(getLocale(),{day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
 export function DebtCompactSchedule({debt,onPay}:{debt:Debt;onPay:()=>void}){
  const q=useDebtPlan(debt.id),p=q.data;
  const next=p?.segments.findIndex(s=>s.date===debt.terms.nextPayment)??-1,start=Math.max(0,next-1);

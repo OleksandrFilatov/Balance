@@ -32,6 +32,15 @@ public class IncomeForecastService {
    }
   }
   if(currency.equals("EUR")){
+   var pendingSalary=expected.stream().filter(l->SalaryScheduleService.SALARY_CATEGORY.equals(l.categoryId())&&YearMonth.from(l.date()).equals(month)).map(Line::amount).reduce(ZERO,BigDecimal::add);
+   var applied=pendingSalary.subtract(salaries.remainingPendingSalary(month,pendingSalary));
+   // Reduce the existing salary lines once, before checking what the salary plan covers.
+   for(int i=0;i<expected.size()&&applied.signum()>0;i++){
+    var line=expected.get(i);if(!SalaryScheduleService.SALARY_CATEGORY.equals(line.categoryId())||!YearMonth.from(line.date()).equals(month))continue;
+    var adjustment=line.amount().min(applied);applied=applied.subtract(adjustment);
+    expected.set(i,new Line(line.id(),line.name(),line.date(),line.amount().subtract(adjustment),line.kind(),line.href(),line.categoryId()));
+   }
+   expected.removeIf(l->l.amount().signum()==0);
    var covered=salaries.unassignedReceived(month,currency).add(expected.stream().filter(l->SalaryScheduleService.SALARY_CATEGORY.equals(l.categoryId())&&YearMonth.from(l.date()).equals(month)).map(Line::amount).reduce(ZERO,BigDecimal::add));
    for(var salary:salaries.receipts(month)){
     var scheduled=salaries.uncovered(salary,month);var rest=scheduled.subtract(covered).max(ZERO);covered=covered.subtract(scheduled).max(ZERO);

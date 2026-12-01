@@ -15,7 +15,7 @@ import {ErrorNotice,Loading} from "./feedback";
 import {ProgressBar} from "./ui/progress";
 import {DebtScheduleEditor} from "./debt-schedule-editor";
 const dateLabel=(date:string)=>new Intl.DateTimeFormat(getLocale(),{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
-const segmentMonth=(date:string)=>new Intl.DateTimeFormat(getLocale(),{month:"short",year:"2-digit",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
+const segmentMonth=(date:string)=>new Intl.DateTimeFormat(getLocale(),{day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
 function InstallmentAmount({remaining,paid}:{remaining:string;paid:boolean}){return <><small className="installment-caption">{paid?tr("Взнос закрыт"):tr("К оплате")}</small><strong className={"installment-amount "+(paid?"is-paid":"")}>{paid?tr("Оплачено"):formatMoney(remaining)}</strong></>;}
 export function DebtMonthProgress({id,active,compact=false}:{id:string;active:boolean;compact?:boolean}){
  const [offset,setOffset]=useState<number|undefined>(),q=useDebtPlan(id,offset),[settings,setSettings]=useState(false),[schedule,setSchedule]=useState(false);

@@ -14,11 +14,18 @@ import org.springframework.transaction.annotation.*;
 @Transactional
 public class PersonalAllowanceService {
  private final BudgetService budgets;
- public PersonalAllowanceService(BudgetService budgets){this.budgets=budgets;}
+ private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+ public PersonalAllowanceService(BudgetService budgets,org.springframework.jdbc.core.JdbcTemplate jdbc){this.budgets=budgets;this.jdbc=jdbc;}
  public record Save(@NotNull @DecimalMin("0") @Digits(integer=17,fraction=2) BigDecimal amount,@NotNull @PositiveOrZero Long version){}
  public record View(String month,boolean configured,BigDecimal amount,BigDecimal spent,BigDecimal remaining,BigDecimal percent,boolean exceeded,long version){}
  @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
- public View get(String month){var r=budgets.report(month,FinanceScope.PERSONAL,null);return new View(month,r.budget()!=null,r.budget()==null?null:r.budget().plan().plannedExpense(),r.actualExpense(),r.remaining(),r.usagePercent(),r.exceeded(),r.budget()==null?0:r.budget().version());}
+ public View get(String month){
+  var r=budgets.report(month,FinanceScope.PERSONAL,null);
+  var spent=jdbc.queryForObject("select coalesce(sum(e.amount),0) from financial_effects e join financial_transactions t on t.id=e.id left join financial_transactions original on original.id=t.reversal_of where e.type='EXPENSE' and e.scope='PERSONAL' and e.currency='EUR' and e.status='CONFIRMED' and not e.deleted and e.operation_date<=(now() at time zone 'Europe/Berlin')::date and coalesce(original.allowance_expense,t.allowance_expense) and coalesce(t.budget_month,original.budget_month,date_trunc('month',e.operation_date)::date)=?",BigDecimal.class,java.time.YearMonth.parse(month).atDay(1));
+  var amount=r.budget()==null?null:r.budget().plan().plannedExpense();
+  var percent=amount==null||amount.signum()==0?null:spent.multiply(new BigDecimal("100")).divide(amount,2,java.math.RoundingMode.HALF_UP);
+  return new View(month,r.budget()!=null,amount,spent,amount==null?null:amount.subtract(spent),percent,amount!=null&&spent.compareTo(amount)>0,r.budget()==null?0:r.budget().version());
+ }
  public View save(String month,Save d){
   var r=budgets.report(month,FinanceScope.PERSONAL,null);long version=r.budget()==null?0:r.budget().version();Money.version(version,d.version());
   if(r.budget()==null)budgets.create(new BudgetDto.Create(month,FinanceScope.PERSONAL,new BudgetDto.Plan(BigDecimal.ZERO,d.amount(),List.of())));

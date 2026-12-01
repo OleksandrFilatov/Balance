@@ -119,7 +119,7 @@ export function TransactionTable({
                           className={`scope-badge ${t.scope === "HOUSEHOLD" ? "household" : ""}`}
                         >
                           {t.scope === "HOUSEHOLD"
-                            ? tr("Домашнее")
+                            ? tr("Для дома")
                             : t.scope === "PERSONAL"
                               ? tr("Личное")
                               : t.debtId
