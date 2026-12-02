@@ -1,4 +1,5 @@
 import {MonthlyBudget} from "@/components/monthly-budget";
+import {HouseholdMonthDebt} from '@/components/household-debt-summary';
 import { t as tr } from "@/i18n";
 import { Link } from "react-router";
 import { ArrowDownLeft, ArrowUpRight, Wallet, Landmark, PiggyBank, Plus } from "lucide-react";
@@ -51,6 +52,7 @@ export function DashboardPage() {
         <MandatoryPayments money={money.data} period={period.data}/>
       </Card>
     </div>}
+{mode==='HISTORY'&&currency==='EUR'&&<HouseholdMonthDebt month={selected.month}/>}
 <MonthlyBudget month={selected.month} currency={currency}/>
     {period.data&&<MoneyPeriodNote period={period.data}/>}
     <div className="studio-snapshot">

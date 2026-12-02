@@ -9,9 +9,11 @@ Balance brings together your current money, upcoming commitments, and projected 
 ## Features
 
 - **Personal finances:** accounts, income, expenses, transaction history, and balances. Review past months and forecast upcoming payments. Expected income includes a source-by-source breakdown with dates and amounts; future receipts do not increase today's available balance.
+- **Balance after expected income:** see current funds plus the month's remaining expected income, minus unpaid commitments. Received salary advances are excluded from remaining income, and confirming a receipt counts the money once.
 - **Shared household expenses:** split fixed household bills in proportion to two participants' incomes, and split additional purchases 50/50. Participant names are customisable.
 - **Household transfer plan:** see how much to send to the other participant while keeping the full water and electricity bills on your own account. This is a whole-month plan; previous transfers are not deducted automatically.
 - **Monthly planning:** salaries and agreed amounts belong to specific months. Unpaid household bills carry forward, with support for partial payments and deferring the remaining amount to the following month.
+- **Household debt clarity:** historical months show the full personal share and the amount still unpaid today. Current commitments identify each bill's original month and explain which amounts were deferred beyond the selected month.
 - **Budget months:** optionally assign received income or paid expenses to another budget month while keeping the actual payment date. Moving an entry between budgets never posts money twice. New entries use their payment date by default.
 - **Personal spending allowance:** keep your monthly limit, spending, and remaining amount visible. Choose whether an expense uses your personal allowance, is an ordinary expense, or is a purchase for the home.
 - **Debts and instalments:** payment schedules, repayment progress, upcoming due dates, history, and manual management. Scheduled payments can be recorded automatically while the server is running.

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { House, Landmark, UserRound, ChevronRight, Target } from "lucide-react";
 import type { MoneyOverview, MoneyPeriod } from "@/api/money";
 import { formatMoney } from "@/lib/money";
+import {HouseholdDueDetails} from './household-debt-summary';
 
 export function MandatoryPayments({ money, period }: { money: MoneyOverview; period?: MoneyPeriod }) {
   if (period?.mode === "HISTORY") return null;
@@ -24,6 +25,7 @@ export function MandatoryPayments({ money, period }: { money: MoneyOverview; per
         <ChevronRight size={13} aria-hidden="true" />
       </Link>)}
     </div>
+    {money.currency==='EUR'&&<HouseholdDueDetails month={month} money={money}/>}
     <div className="mandatory-total"><span>{b.complete ? tr("Всего обязательных платежей") : tr("Известно к оплате")}</span><strong data-testid="mandatory-total">{formatMoney(b.total, money.currency)}</strong></div>
     <p>{period?.mode === "FORECAST" ? tr("План выбранного месяца. Ранние платежи учтены в переносе.") : tr("Только неоплаченное, включая просроченное.")} {!b.complete && tr("Часть сумм нужно уточнить.")}</p>
   </section>;

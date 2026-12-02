@@ -1,0 +1,33 @@
+import {test,expect} from '@playwright/test';
+import {randomUUID} from 'node:crypto';
+import {berlinToday,moveCalendar} from '../src/lib/calendar-dates';
+import {cents,decimal,formatMoney} from '../src/lib/money';
+import {navigateTo,selectMonth} from './helpers';
+
+test('remaining income raises the forecast once and becomes actual cash when confirmed',async({page},info)=>{
+ expect((await page.request.get('/api/health')).headers()['x-balance-test-database']).toBe('isolated');
+ const headers={Authorization:'Basic '+Buffer.from('ui-test:isolated-browser-tests-only-12345').toString('base64')};
+ const read=async(path:string)=>{const r=await page.request.get('/api'+path,{headers});expect(r.ok(),await r.text()).toBe(true);return r.json();};
+ const post=async(path:string,data:unknown)=>{const c=await read('/csrf');const r=await page.request.post('/api'+path,{headers:{...headers,[c.headerName]:c.token,'Idempotency-Key':randomUUID()},data});expect(r.ok(),await r.text()).toBe(true);return r.json();};
+ const date=berlinToday(),month=date.slice(0,7),description='Expected income '+info.project.name;
+ const bank=await post('/accounts',{name:'Forecast bank '+info.project.name,type:'BANK',currency:'EUR',initialBalance:'100'});
+ await post('/transactions',{type:'INCOME',amount:'500',currency:'EUR',debitAccountId:null,creditAccountId:bank.id,categoryId:'00000000-0000-0000-0002-000000000002',scope:'PERSONAL',operationDate:date,description,status:'PENDING'});
+ await post('/recurring',{name:'Forecast payment '+info.project.name,description:'',type:'EXPENSE',amount:'20',accountId:bank.id,categoryId:'00000000-0000-0000-0001-000000000009',scope:'PERSONAL',frequency:'ONCE',firstDate:date,automatic:false});
+ const before=await read('/money/period?month='+month),income=await read('/summary/outlook?month='+month+'&currency=EUR');
+ expect(income.expectedIncome).toBe(500);
+ const projected=decimal(cents(String(before.overview.balance))+50000n-cents(String(before.overview.mandatory)));
+ await page.goto('/');await page.getByLabel('Имя пользователя',{exact:true}).fill('ui-test');await page.getByLabel('Пароль',{exact:true}).fill('isolated-browser-tests-only-12345');await page.getByRole('button',{name:'Войти в Balance',exact:true}).click();
+ await expect(page.getByTestId('balance-after-income')).toHaveText(formatMoney(projected));
+ await expect(page.getByTestId('total-balance')).toHaveText(formatMoney(String(before.overview.balance)));
+ await page.locator('.studio-balance').screenshot({path:info.outputPath('income-forecast.png')});
+ await navigateTo(page,'/money');await expect(page.getByTestId('balance-after-income')).toHaveText(formatMoney(projected));
+ await page.getByTestId('money-history').getByTestId('money-entry').filter({hasText:description}).click();
+ const dialog=page.getByRole('dialog',{name:'Редактировать запись',exact:true});await dialog.getByLabel('Статус',{exact:true}).selectOption('CONFIRMED');await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();await expect(dialog).toHaveCount(0);
+ await expect(page.getByTestId('money-balance')).toHaveText(formatMoney(decimal(cents(String(before.overview.balance))+50000n)));
+ await expect(page.getByTestId('balance-after-income')).toHaveText(formatMoney(projected));
+ expect((await read('/summary/outlook?month='+month+'&currency=EUR')).expectedIncome).toBe(0);
+ expect((await read('/balances')).accounts.find((a:any)=>a.accountId===bank.id).balance).toBe(600);
+ await selectMonth(page,moveCalendar(month+'-01','month',1).slice(0,7));
+ await expect(page.getByTestId('balance-after-income')).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

@@ -1,4 +1,18 @@
 /* A quieter shared layout. Financial states and actions stay in their existing components. */
+.balance-income-forecast { display:grid;gap:7px;margin:14px 0 0;padding-top:14px;border-top:1px solid #ffffff25; }
+.balance-income-forecast>span,.balance-income-forecast>small,.balance-income-forecast>p { font-size:11px;line-height:1.5;color:inherit;opacity:.85; }
+.balance-income-forecast>strong { font-size:27px;font-weight:650;letter-spacing:-.6px; }
+.balance-income-forecast>small { font-weight:400; }
+.balance-income-forecast>p { margin:0; }
+.household-debt-summary { margin:16px 0;padding:18px;gap:12px; }
+.household-debt-summary dl { display:flex;flex-wrap:wrap;gap:18px 40px;margin:0; }
+.household-debt-summary dt { color:var(--muted-foreground);font-size:12px; }
+.household-debt-summary dd { margin:6px 0 0;font-size:23px;font-weight:650; }
+.household-debt-summary p { margin:0;color:var(--muted-foreground);font-size:12px; }
+.household-due-details { display:grid;gap:6px;padding:8px 0;border-top:1px solid var(--border);font-size:11px; }
+.household-due-details a { display:flex;justify-content:space-between;gap:10px;color:var(--muted-foreground); }
+.household-due-details b { white-space:nowrap; }
+.household-due-details p { margin:0;color:var(--muted-foreground);line-height:1.5; }
 .everyday-shell .page-heading,.studio-heading { margin-bottom:18px;gap:12px; }
 .everyday-shell .page-heading h1,.studio-heading h1 { font-size:26px;letter-spacing:-.7px; }
 .everyday-shell .page-heading p,.studio-heading>div>p { font-size:12px;line-height:1.5;margin-top:5px; }

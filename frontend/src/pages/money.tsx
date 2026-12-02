@@ -1,4 +1,5 @@
 import {MonthlyBudget} from "@/components/monthly-budget";
+import {HouseholdMonthDebt} from '@/components/household-debt-summary';
 import { t as tr } from "@/i18n";
 import { useState } from "react";
 import {
@@ -107,6 +108,7 @@ export function MoneyPage() {
             <summary>{tr("Как считается остаток после платежей")}</summary>
             <p>{" "}{tr("Текущие деньги минус")}{" "}{formatMoney(query.data.mandatory, currency)}{" "}{" "}{tr("неоплаченных планов до")}{" "}{query.data.until}{tr(", включая просроченные. Будущие доходы не прибавляются. Коммуналка учитывается только в вашей доле: постоянные платежи — по зарплатам, дополнительные — 50/50. Личные платежи и долги учитываются полностью. Резервы накоплений повторно не вычитаются. Для долга с единственным сроком без месячного платежа учитывается весь оставшийся долг к этой дате.")}{" "}</p>
           </details>}
+{mode==='HISTORY'&&currency==='EUR'&&<HouseholdMonthDebt month={selected.month}/>}
 <MonthlyBudget month={selected.month} currency={currency}/>
           {period.data&&<MoneyPeriodNote period={period.data}/>}
           {query.data.unknownObligations !== "0" && (
