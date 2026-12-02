@@ -46,6 +46,18 @@ test('date calendar stays open while browsing months and commits only a selected
   await page.keyboard.press('Enter');
   await expect(calendar).toHaveCount(0);
   await expect(date).toHaveValue('2028-02-29');
+  await date.fill('9999-12-31');
+  await form.getByRole('button',{name:'Открыть календарь',exact:true}).click();
+  await expect(calendar.getByRole('button',{name:'Следующий месяц',exact:true})).toBeDisabled();
+  await calendar.locator('[data-date="9999-12-31"]').focus();await page.keyboard.press('ArrowRight');
+  await expect(calendar.locator('[data-date="9999-12-31"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await date.fill('0001-01-01');
+  await form.getByRole('button',{name:'Открыть календарь',exact:true}).click();
+  await expect(calendar.getByRole('button',{name:'Предыдущий месяц',exact:true})).toBeDisabled();
+  await calendar.locator('[data-date="0001-01-01"]').focus();await page.keyboard.press('ArrowLeft');
+  await expect(calendar.locator('[data-date="0001-01-01"]')).toBeFocused();
+  await page.keyboard.press('Escape');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await form.getByRole('button',{name:'Отмена',exact:true}).click();
 });

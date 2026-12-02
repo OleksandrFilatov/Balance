@@ -3,7 +3,7 @@ import java.math.BigDecimal;
 /** Generated from official BMF PAP 2026 (23 October 2025). See docs/work-calendar.md.
  * Tax class I only: factor f is fixed to integer 1; decimal literals use strings. */
 @SuppressWarnings("deprecation")
-final class Lohnsteuer2026 {
+class Lohnsteuer2026 {
 int af = 1;
 int AJAHR = 0;
 int ALTER1 = 0;

@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
-    "test:money": "playwright test e2e/money.spec.ts --project=desktop",
+    "test:money": "playwright test e2e/current-balance.spec.ts e2e/balance-income-forecast.spec.ts e2e/monthly-budget.spec.ts e2e/allowance-budget.spec.ts --project=desktop",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host localhost --port 4173 --strictPort"

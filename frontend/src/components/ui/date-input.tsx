@@ -18,7 +18,7 @@ export function DateInput({value,onChange,min='0001-01-01',max='9999-12-31',disa
   const [open,setOpen]=useState(false),[month,setMonth]=useState('');
   const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),heading=useId(),popup=useId();
   const today=berlinToday();
-  const clamp=(day:string)=>calendarDate(day).getUTCFullYear()>9999?max:day<min?min:day>max?max:day;
+  const clamp=(day:string)=>Number(day.split('-')[0])>9999?max:day<min?min:day>max?max:day;
   function show(){
     if(disabled)return;
     setMonth(clamp(value||today).slice(0,7));

@@ -1,7 +1,7 @@
 import xml.etree.ElementTree as E,re
 from pathlib import Path
 root=E.parse('backend/src/main/resources/payroll/Lohnsteuer2026.xml').getroot()
-out=['package com.balance.app.work;','import java.math.BigDecimal;','/** Generated from official BMF PAP 2026 (23 October 2025). See docs/work-calendar.md.',' * Tax class I only: factor f is fixed to integer 1; decimal literals use strings. */','@SuppressWarnings("deprecation")','final class Lohnsteuer2026 {']
+out=['package com.balance.app.work;','import java.math.BigDecimal;','/** Generated from official BMF PAP 2026 (23 October 2025). See docs/work-calendar.md.',' * Tax class I only: factor f is fixed to integer 1; decimal literals use strings. */','@SuppressWarnings("deprecation")','class Lohnsteuer2026 {']
 def exact(s):
  return re.sub(r'BigDecimal.valueOf\(\s*([0-9]+\.[0-9]+)\s*\)',lambda m:'new BigDecimal("'+m[1]+'")',s)
 for group in list(root.find('VARIABLES'))+[root.find('CONSTANTS')]:

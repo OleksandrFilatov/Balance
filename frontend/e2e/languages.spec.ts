@@ -24,6 +24,6 @@ test('switching all sections keeps login, financial data and custom names',async
  await page.screenshot({path:test.info().outputPath('languages-household.png'),fullPage:true});
 });
 test('English and German catalogs have identical keys and valid placeholders',()=>{
- const en=JSON.parse(readFileSync('src/i18n/en.json','utf8')),de=JSON.parse(readFileSync('src/i18n/de.json','utf8'));expect(Object.keys(en).sort()).toEqual(Object.keys(de).sort());expect(Object.keys(en).length).toBeGreaterThan(1300);
+ const en=JSON.parse(readFileSync(new URL('../src/i18n/en.json',import.meta.url),'utf8')),de=JSON.parse(readFileSync(new URL('../src/i18n/de.json',import.meta.url),'utf8'));expect(Object.keys(en).sort()).toEqual(Object.keys(de).sort());expect(Object.keys(en).length).toBeGreaterThan(1300);
  for(const key of Object.keys(en))for(const value of [en[key],de[key]]){expect(typeof value).toBe('string');expect(value.length).toBeGreaterThan(0);expect(value.match(/\{\d+\}/g)?.sort()??[]).toEqual(key.match(/\{\d+\}/g)?.sort()??[]);}
 });

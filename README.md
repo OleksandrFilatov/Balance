@@ -1,4 +1,4 @@
-﻿# Balance
+# Balance
 
 **A personal project by [OleksandrFilatov](https://github.com/OleksandrFilatov): a self-hosted web app for personal finances, shared household expenses, and savings goals.**
 
@@ -9,7 +9,7 @@ Balance brings together your current money, upcoming commitments, and projected 
 ## Features
 
 - **Personal finances:** accounts, income, expenses, transaction history, and balances. Review past months and forecast upcoming payments. Expected income includes a source-by-source breakdown with dates and amounts; future receipts do not increase today's available balance.
-- **Balance after expected income:** see current funds plus the month's remaining expected income, minus unpaid commitments. Received salary advances are excluded from remaining income, and confirming a receipt counts the money once.
+- **Balance after expected income:** see current funds plus the month's remaining expected income, minus unpaid commitments. The server calculates the result from one consistent database snapshot. Received salary advances are excluded from remaining income, and confirming a receipt counts the money once.
 - **Shared household expenses:** split fixed household bills in proportion to two participants' incomes, and split additional purchases 50/50. Participant names are customisable.
 - **Household transfer plan:** see how much to send to the other participant while keeping the full water and electricity bills on your own account. This is a whole-month plan; previous transfers are not deducted automatically.
 - **Monthly planning:** salaries and agreed amounts belong to specific months. Unpaid household bills carry forward, with support for partial payments and deferring the remaining amount to the following month.
@@ -116,7 +116,8 @@ Browser tests require a separate `UiTestServer` started with `-Dbalance.ui-test.
 
 - Each installation has one owner account. Household members are participants in expense calculations, not separate authenticated accounts with individual permissions.
 - Schedulers require the server to be running. They record bookkeeping entries and are not bank standing orders.
-- The salary estimator covers supported standard-employment conditions in Germany for 2026, tax class I, without church tax. Estimates for 2027 are explicitly provisional and use the 2026 calculation rules; they are not a final 2027 payroll calculation. Other unsupported years or employment arrangements require separate calculation.
+- The salary estimator covers supported standard-employment conditions in Germany for 2026, tax class I, without church tax. Estimates for 2027 use the BMF draft dated 8 October 2026, approved 2027 insurance ceilings, and the draft's proposed 0.9% childless care-insurance surcharge. They remain explicitly provisional; they are not a final 2027 payroll calculation. Other unsupported years or employment arrangements require separate calculation.
+- The [2027 payroll implementation notes](docs/payroll-2027-update.md) document the official sources, draft assumptions, and supported calculation path.
 - Back up PostgreSQL before updating. Do not edit applied migrations or delete data directories.
 - By default, the server listens only on the local address. Access from other devices requires separately configured secure connectivity.
 
