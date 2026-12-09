@@ -1,4 +1,4 @@
-﻿@import "./styles/app.css";
+@import "./styles/app.css";
 @import "./styles/savings.css";
 @import "./styles/everyday.css";
 @import "./styles/studio.css";
@@ -42,6 +42,18 @@
 .expected-income-source>b { font-size:12px;line-height:1.4;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums; }
 .income-source-copy>.income-plan-note { color:var(--accent); }
 .expected-income-sources .income-sources-more { margin-top:2px;padding:0;min-height:36px;font-size:11px; }
+.balance-income-open.button { justify-self:start;justify-content:flex-start;padding:4px 0;min-height:36px;color:inherit;text-decoration:underline;text-underline-offset:4px;font-size:12px;white-space:normal;text-align:left; }
+.balance-income-open.button:hover { color:inherit;background:transparent;opacity:.85; }
+.balance-remainder>.balance-income-forecast { border:0;margin:0;padding:0;gap:8px; }
+.budget-month-activity { width:100%;min-width:0; }
+.month-activity-total { padding:18px 0;display:grid;gap:12px; }
+.month-activity-total+.month-activity-total { border-top:1px solid var(--border); }
+.month-activity-total>span { font-size:13px;color:var(--muted-foreground); }
+.month-activity-total>strong { font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums; }
+.month-spending-parts { margin:2px 0 0;display:grid;gap:10px;font-size:12px; }
+.month-spending-parts>div { display:flex;justify-content:space-between;gap:12px; }
+.month-spending-parts dt { color:var(--muted-foreground); }
+.month-spending-parts dd { margin:0;font-weight:600;white-space:nowrap; }
 .household-transfer { padding:20px;margin:16px 0;min-width:0; }
 .salary-receipts { padding:20px;margin:16px 0;min-width:0; }
 .salary-receipts-heading { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap; }
@@ -93,3 +105,28 @@
 .debt-schedule-fields input { min-width:0; }
 @media(max-width:420px) { .debt-schedule-fields { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:600px) { .household-transfer-grid { grid-template-columns:minmax(0,1fr);gap:18px; }.household-transfer-reserve { border-left:0;border-top:1px solid var(--border);padding:16px 0 0; }.household-transfer-heading { align-items:flex-start; }.household-transfer { padding:18px; } }
+.direct-bill-action { display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;font-size:12px; }
+.direct-bill-action small { flex-basis:100%; }
+.direct-bill-action>.button { white-space:normal;max-width:100%;height:auto;text-align:left; }
+.everyday-shell .household-fixed-grid { gap:14px;margin-top:16px; }
+.everyday-shell .household-fixed-grid>.home-section { display:flex;flex-direction:column;min-width:0;padding:0;gap:0!important;background:var(--studio-surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--surface-shadow); }
+.everyday-shell .household-fixed-grid>.home-section[data-expanded="true"] { border-color:var(--accent);box-shadow:0 0 0 1px var(--accent-soft); }
+.everyday-shell .household-fixed-grid>.home-section>.home-category-button { height:auto;min-height:0;flex:1 0 auto;padding:16px 18px;gap:10px 8px;border:0;border-radius:16px;background:transparent;box-shadow:none; }
+.household-fixed-grid .home-category-button:focus-visible { outline:2px solid var(--accent);outline-offset:-3px; }
+.household-fixed-grid .home-category-icon { width:32px;height:32px;border-radius:10px; }
+.household-fixed-grid .home-category-name { font-size:14px; }
+.household-fixed-grid .home-category-button .section-spent { font-size:20px; }
+.household-fixed-grid .home-category-button .section-spent small { font-size:11px; }
+.household-fixed-grid .home-section>.direct-bill-action { position:relative;flex:0 0 auto;margin-top:auto;padding:9px 16px;border-top:1px solid var(--border);border-radius:0 0 16px 16px;background:color-mix(in srgb,var(--muted) 30%,var(--card));gap:5px 8px; }
+.household-fixed-grid .direct-bill-action>.button { min-height:30px;font-size:11px; }
+.household-fixed-grid .direct-bill-action>.direct-bill-status { display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:11px;color:var(--muted-foreground); }
+.direct-bill-status svg { flex-shrink:0;color:var(--success,#239773); }
+.direct-bill-status strong { color:var(--foreground);font-weight:600;white-space:nowrap; }
+.household-fixed-grid .direct-bill-action>.direct-bill-undo { margin-left:auto; }
+.household-paid-summary { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;font-size:13px;color:var(--muted-foreground); }
+.household-paid-summary>strong { font-size:20px;color:var(--foreground);font-variant-numeric:tabular-nums; }
+.household-history-actions { display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px; }
+
+.debt-mini-plan { display:grid;gap:8px;min-width:0; }
+.debt-payments-left { display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:4px 9px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);font-size:11px;line-height:1.5;font-weight:500; }
+.debt-payments-left svg { flex-shrink:0; }

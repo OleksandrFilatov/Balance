@@ -1,4 +1,6 @@
 import {MonthlyBudget} from "@/components/monthly-budget";
+import {BalanceWater} from '@/components/balance-water';
+import {BudgetMonthActivity} from '@/components/budget-month-activity';
 import {HouseholdMonthDebt} from '@/components/household-debt-summary';
 import { t as tr } from "@/i18n";
 import { Link } from "react-router";
@@ -16,7 +18,7 @@ import {DashboardInsights} from "@/components/dashboard-insights";
 import {BalanceRemainder} from "@/components/balance-remainder";
 import {SavingsAdviser} from "@/components/savings-adviser";
 import {MoneyMonth,MoneyPeriodNote,useMoneyMonth} from "@/components/money-month";
-import {BalanceWater} from "@/components/balance-water";
+
 import {MandatoryPayments} from "@/components/mandatory-payments";
 
 export function DashboardPage() {
@@ -36,6 +38,7 @@ export function DashboardPage() {
     {!money.data ? !money.error&&<Loading label={tr("Загружаем финансовый обзор")}/> : <div className="studio-finances">
       <section className="studio-balance" aria-label={tr("Мои деньги")}>
         <BalanceWater/>
+
         <div className="balance-topline"><span><Wallet size={17}/>{mode==="FORECAST"?tr("Прогноз перед платежами"):mode==="HISTORY"?tr("Баланс на конец месяца"):tr("Общий баланс")}</span><span className="currency-pill">{currency}</span></div>
         <strong className={mode==="FORECAST"&&period.data?.opening===null?"balance-period-empty":formatMoney(money.data.balance,currency).length>15?"balance-long":""} data-testid="total-balance">{mode==="FORECAST"&&period.data?.opening===null?tr("Уточните план"):formatMoney(money.data.balance,currency)}</strong>
         <div className="balance-caption"><span className="balance-status-dot"/>{mode==="FORECAST"?tr("Перенос остатка + ожидаемые поступления"):mode==="HISTORY"?tr("По сохранённым операциям"):tr("На ваших счетах сейчас")}</div>
@@ -47,12 +50,12 @@ export function DashboardPage() {
         </div>
       </section>
       <Card className="studio-month"><div className="studio-card-label">{mode==="CURRENT"?tr("Этот месяц"):tr("Выбранный месяц")}<span>{mode==="FORECAST"?tr("План, не реальные списания"):tr("Доходы и расходы")}</span></div>
-        <div className="studio-flow"><span className="flow-symbol"><ArrowDownLeft size={22}/></span><div><span>{mode==="FORECAST"?tr("Ожидается доходов"):tr("Доходы")}</span><strong data-testid="monthly-income">{formatMoney(money.data.income,currency)}</strong></div><Link to={"/money?month="+selected.month} aria-label={tr("Посмотреть доходы")}><ArrowUpRight size={18}/></Link></div>
-        {mode!=="FORECAST"&&<div className="studio-flow"><span className="flow-symbol flow-out"><ArrowUpRight size={22}/></span><div><span>{tr("Расходы")}</span><strong data-testid="monthly-expense">{formatMoney(money.data.expense,currency)}</strong></div><Link to={"/money?month="+selected.month} aria-label={tr("Посмотреть расходы")}><ArrowUpRight size={18}/></Link></div>}
+        {mode==="FORECAST"?<div className="studio-flow"><span className="flow-symbol"><ArrowDownLeft size={22}/></span><div><span>{tr("Ожидается доходов")}</span><strong data-testid="monthly-income">{formatMoney(money.data.income,currency)}</strong></div><Link to={"/money?month="+selected.month} aria-label={tr("Посмотреть доходы")}><ArrowUpRight size={18}/></Link></div>:<BudgetMonthActivity month={selected.month} currency={currency} incomeId="monthly-income" expenseId="monthly-expense"/>}
         <MandatoryPayments money={money.data} period={period.data}/>
       </Card>
     </div>}
 {mode==='HISTORY'&&currency==='EUR'&&<HouseholdMonthDebt month={selected.month}/>}
+<DashboardInsights/>
 <MonthlyBudget month={selected.month} currency={currency}/>
     {period.data&&<MoneyPeriodNote period={period.data}/>}
     <div className="studio-snapshot">
@@ -61,7 +64,6 @@ export function DashboardPage() {
     </div>
     <ErrorNotice error={savings.error??debts.error}/>
     {money.data?.unknownObligations!==undefined&&money.data.unknownObligations!=="0"&&<Link className="form-note" to={"/household?month="+selected.month}>{tr("Уточните зарплаты или суммы обязательств, чтобы увидеть личный остаток →")}</Link>}
-    <DashboardInsights/>
     {currency==="EUR"&&mode==="CURRENT"&&<SavingsAdviser/>}
     {savings.data?.accounts.some(a=>a.underfunded)&&<Link className="savings-warning" to="/savings">{tr("Часть накоплений не обеспечена деньгами на счёте. Проверить →")}</Link>}
   </div>;

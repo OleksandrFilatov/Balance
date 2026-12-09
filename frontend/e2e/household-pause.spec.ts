@@ -1,0 +1,24 @@
+import {test,expect} from '@playwright/test';
+import {randomUUID} from 'node:crypto';
+import {berlinToday,moveCalendar} from '../src/lib/calendar-dates';
+import {formatMoney} from '../src/lib/money';
+test('pause waives new household charges, preserves arrears and resumes without moving cash',async({page},info)=>{
+ expect((await page.request.get('/api/health')).headers()['x-balance-test-database']).toBe('isolated');
+ const headers={Authorization:'Basic '+Buffer.from('ui-test:isolated-browser-tests-only-12345').toString('base64')};
+ const read=async(path:string)=>{const r=await page.request.get('/api'+path,{headers});expect(r.ok(),await r.text()).toBe(true);return r.json();};
+ const post=async(path:string,data:unknown)=>{const csrf=await read('/csrf');const r=await page.request.post('/api'+path,{headers:{...headers,[csrf.headerName]:csrf.token,'Idempotency-Key':randomUUID()},data});expect(r.ok(),await r.text()).toBe(true);return r.json();};
+ const month=berlinToday().slice(0,7),next=moveCalendar(month+'-01','month',1).slice(0,7);
+ const bank=await post('/accounts',{name:'Pause '+info.project.name,type:'BANK',currency:'EUR',initialBalance:'2000'});
+ await post('/recurring',{name:'Shared pause fixture '+info.project.name,description:'',type:'EXPENSE',amount:'120',accountId:bank.id,categoryId:'00000000-0000-0000-0001-000000000009',scope:'HOUSEHOLD',householdSplit:'EQUAL',frequency:'MONTHLY',firstDate:month+'-01',automatic:false});
+ await post('/money/household-bills/prepare?month='+month,{});
+ const before=await read('/balances'),original=await read('/money/household-plan?month='+next);
+ await page.goto('/household?month='+next);await page.getByLabel('Имя пользователя',{exact:true}).fill('ui-test');await page.getByLabel('Пароль',{exact:true}).fill('isolated-browser-tests-only-12345');await page.getByRole('button',{name:'Войти в Balance',exact:true}).click();
+ await page.getByRole('button',{name:'Приостановить с этого месяца',exact:true}).click();let dialog=page.getByRole('dialog',{name:'Приостановить мою долю?',exact:true});await dialog.getByRole('button',{name:'На паузу',exact:true}).click();await expect(dialog).toHaveCount(0);
+ await expect(page.getByTestId('household-pause')).toContainText('Моя доля на паузе');await expect(page.getByTestId('household-current-mine')).toHaveText(formatMoney('0'));
+ const statement=await read('/money/household-bills?month='+next);expect(statement.current.remaining.mine).toBe(0);expect(statement.previous.mine).toBeGreaterThan(0);
+ expect((await read('/money/household-plan?month='+next)).mine).toBe(0);expect((await read('/money/period?month='+next)).overview.breakdown.household.amount).toBe(0);
+ await page.getByTestId('household-pause').screenshot({path:info.outputPath('paused.png')});
+ await page.getByRole('button',{name:'Продолжить с этого месяца',exact:true}).click();dialog=page.getByRole('dialog',{name:'Возобновить мою долю?',exact:true});await dialog.getByRole('button',{name:'Возобновить',exact:true}).click();await expect(dialog).toHaveCount(0);
+ await expect(page.getByTestId('household-current-mine')).toHaveText(formatMoney(String(original.mine)));
+ expect(await read('/balances')).toEqual(before);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

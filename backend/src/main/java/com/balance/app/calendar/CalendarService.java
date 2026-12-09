@@ -251,6 +251,7 @@ public class CalendarService {
         cumulative.put(category,after);
       }
     }
+    for(var event:report.events())if(!event.posted()&&householdCategory(event,householdRules,householdTransactions)!=null&&com.balance.app.account.HouseholdPauseService.paused(jdbc,YearMonth.from(event.date()))){shares.put(event.id(),BigDecimal.ZERO);configuredMonths.add(YearMonth.from(event.date()));}
     for(var item:billing.stored(from,to))if(!item.minePaid())shares.put("recurring/"+item.templateId()+"/"+item.date(),item.mineRemaining());
     var byDate = new HashMap<LocalDate,List<Event>>();
     for (var event : report.events()) {

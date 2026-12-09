@@ -39,7 +39,7 @@ public class HouseholdBillingService {
  }
  public record Payment(UUID id,String month,Person person,BigDecimal amount,LocalDate operationDate,boolean cancelled){}
  public record Month(String month,Amounts planned,Amounts remaining,List<Item> items){}
- public record Statement(String month,Month current,List<Month> arrears,Amounts previous,Amounts total,List<Payment> payments,Amounts contribution,List<HouseholdDeferralService.Schedule> schedules,List<HouseholdDeferralService.History> deferralHistory){}
+ public record Statement(String month,Month current,List<Month> arrears,Amounts previous,Amounts total,List<Payment> payments,Amounts contribution,List<HouseholdDeferralService.Schedule> schedules,List<HouseholdDeferralService.History> deferralHistory,boolean paused,Amounts paid){}
  private record Rule(UUID id,UUID category,String name,HouseholdSplit split,BigDecimal amount,LocalDate first,Recurrence.Frequency frequency,LocalDate next,String status,boolean deleted,LocalDate end){}
  private YearMonth parse(String text){try{if(text==null||!text.matches("[0-9]{4}-(0[1-9]|1[0-2])"))throw new IllegalArgumentException();var m=YearMonth.parse(text);if(m.getYear()<1)throw new IllegalArgumentException();return m;}catch(Exception e){throw DomainException.invalid("Use month YYYY-MM");}}
  private YearMonth now(){return YearMonth.now(clock);}
@@ -72,7 +72,7 @@ public class HouseholdBillingService {
     var old=executions.get(key);if(cancelled.contains(key)||(old!=null&&(Boolean.TRUE.equals(old.get("deleted"))||!"CONFIRMED".equals(old.get("status")))))continue;
     if(old==null&&(!r.status().equals("ACTIVE")||r.next()==null||date.isBefore(r.next())))continue;
     var amount=old==null?r.amount():(BigDecimal)old.get("amount");
-    var my=r.split()==HouseholdSplit.EQUAL?HouseholdSplit.half(amount):HouseholdPlanService.share(amount,mine,ira);
+    var my=HouseholdPauseService.paused(jdbc,m)?ZERO:r.split()==HouseholdSplit.EQUAL?HouseholdSplit.half(amount):HouseholdPlanService.share(amount,mine,ira);
     result.add(new Item(id,m.toString(),r.id(),date,r.category(),r.name(),r.split(),amount,my,my==null?null:amount.subtract(my),old!=null,old!=null,old==null?null:(UUID)old.get("id")));
    }
   }
@@ -81,7 +81,7 @@ public class HouseholdBillingService {
   var sums=new HashMap<UUID,BigDecimal>();var out=new ArrayList<Item>();
   for(var i:result){if(i.split()!=HouseholdSplit.PROPORTIONAL){out.add(i);continue;}if(i.minePaid()||i.iraPaid()||partlyPaid(i)||frozen){out.add(i);sums.merge(i.categoryId(),i.amount(),BigDecimal::add);continue;}
    var before=sums.getOrDefault(i.categoryId(),ZERO);var after=before.add(i.amount());sums.put(i.categoryId(),after);
-   var my=HouseholdPlanService.share(after,mine,ira);if(my!=null)my=my.subtract(HouseholdPlanService.share(before,mine,ira));
+   var my=HouseholdPauseService.paused(jdbc,m)?ZERO:HouseholdPlanService.share(after,mine,ira);if(my!=null&&!HouseholdPauseService.paused(jdbc,m))my=my.subtract(HouseholdPlanService.share(before,mine,ira));
    out.add(new Item(i.id(),i.month(),i.templateId(),i.date(),i.categoryId(),i.name(),i.split(),i.amount(),my,my==null?null:i.amount().subtract(my),false,false,null));}
   return out;
  }
@@ -92,8 +92,15 @@ public class HouseholdBillingService {
  private YearMonth first(YearMonth through){var date=jdbc.queryForObject("select min(d) from (select first_date d from recurring_templates where type='EXPENSE' and scope='HOUSEHOLD' and currency='EUR' and not deleted union all select month from household_bill_months) s",LocalDate.class);var first=date==null?through:YearMonth.from(date);if(first.isAfter(through))return through;if(java.time.temporal.ChronoUnit.MONTHS.between(first,through)>600)throw DomainException.invalid("Household history exceeds 50 years; select a supported start date");return first;}
  private BigDecimal add(BigDecimal a,BigDecimal b){return a==null||b==null?null:a.add(b);}
  public Statement statement(String text){var m=parse(text);var current=view(m);var older=new ArrayList<Month>();BigDecimal my=ZERO,ira=ZERO;for(var x=first(m);x.isBefore(m);x=x.plusMonths(1)){var row=view(x);if(row.remaining().mine()==null||row.remaining().ira()==null||row.remaining().mine().signum()!=0||row.remaining().ira().signum()!=0){older.add(row);my=add(my,row.remaining().mine());ira=add(ira,row.remaining().ira());}}
-  var payments=jdbc.query("select id,month,person,amount,operation_date,cancelled_at from household_bill_payments where month<=? order by created_at desc limit 100",(rs,n)->new Payment(rs.getObject(1,UUID.class),rs.getObject(2,LocalDate.class).toString().substring(0,7),Person.valueOf(rs.getString(3)),rs.getBigDecimal(4),rs.getObject(5,LocalDate.class),rs.getObject(6)!=null),m.atDay(1));
-  var schedules=new ArrayList<HouseholdDeferralService.Schedule>();for(var row:older)schedules.add(deferrals.schedule(row.month(),row.remaining().mine(),now()));schedules.add(deferrals.schedule(text,current.remaining().mine(),now()));return new Statement(text,current,older,new Amounts(my,ira),new Amounts(add(my,current.remaining().mine()),add(ira,current.remaining().ira())),payments,new Amounts(add(my,current.remaining().mine()),current.planned().ira()),List.copyOf(schedules),deferrals.history(text));}
+  var payments=jdbc.query("select p.id,p.month,p.person,coalesce(d.cash_amount,p.amount),p.operation_date,p.cancelled_at from household_bill_payments p left join household_direct_payments d on d.payment_id=p.id where p.month<=? and not p.history_hidden order by p.created_at desc limit 100",(rs,n)->new Payment(rs.getObject(1,UUID.class),rs.getObject(2,LocalDate.class).toString().substring(0,7),Person.valueOf(rs.getString(3)),rs.getBigDecimal(4),rs.getObject(5,LocalDate.class),rs.getObject(6)!=null),m.atDay(1));
+  var schedules=new ArrayList<HouseholdDeferralService.Schedule>();for(var row:older)schedules.add(deferrals.schedule(row.month(),row.remaining().mine(),now()));schedules.add(deferrals.schedule(text,current.remaining().mine(),now()));return new Statement(text,current,older,new Amounts(my,ira),new Amounts(add(my,current.remaining().mine()),add(ira,current.remaining().ira())),payments,new Amounts(add(my,current.remaining().mine()),current.planned().ira()),List.copyOf(schedules),deferrals.history(text),HouseholdPauseService.paused(jdbc,m),paidTotals(m));}
+
+ private Amounts paidTotals(YearMonth m){
+  var totals=jdbc.queryForMap("select coalesce(sum(coalesce(d.cash_amount,p.amount)) filter(where p.person='MINE'),0) mine,coalesce(sum(p.amount) filter(where p.person='IRA'),0) ira from household_bill_payments p left join household_direct_payments d on d.payment_id=p.id where p.month=? and p.cancelled_at is null",m.atDay(1));
+  var legacy=jdbc.queryForObject("select coalesce(sum(x.amount),0) from (select distinct t.id,t.amount from household_bill_items i left join recurring_executions e on e.template_id=i.template_id and e.occurrence_date=i.occurrence_date join financial_transactions t on t.id=coalesce(i.legacy_transaction_id,e.transaction_id) where i.month=? and not i.voided and not t.deleted and t.status='CONFIRMED' and t.household_payment_id is null) x",BigDecimal.class,m.atDay(1));
+  return new Amounts(((BigDecimal)totals.get("mine")).add(legacy),(BigDecimal)totals.get("ira"));
+ }
+ @Transactional public void deleteHistory(UUID id){lock();payment(id);jdbc.update("update household_bill_payments set history_hidden=true where id=?",id);}
  @Transactional public Statement prepare(String text){lock();var through=parse(text);if(through.isAfter(now()))through=now();for(var m=first(through);!m.isAfter(through);m=m.plusMonths(1))persist(m);return statement(text);}
  @Transactional public void preservePast(){lock();var previous=now().minusMonths(1);for(var m=first(previous);!m.isAfter(previous);m=m.plusMonths(1))persist(m);}
  @Transactional public void refreshCurrent(){lock();persist(now());}
@@ -107,7 +114,7 @@ public class HouseholdBillingService {
   var income=jdbc.queryForList("select mine,ira from household_monthly_income where month=?",m.atDay(1));if(income.isEmpty())return;
   var mine=(BigDecimal)income.getFirst().get("mine");var ira=(BigDecimal)income.getFirst().get("ira");
   var cumulative=new HashMap<UUID,BigDecimal>();
-  for(var i:stored(m.atDay(1),m.atEndOfMonth())){var before=cumulative.getOrDefault(i.categoryId(),ZERO);var after=before.add(i.amount());if(i.split()==HouseholdSplit.PROPORTIONAL)cumulative.put(i.categoryId(),after);if(!i.minePaid()&&!i.iraPaid()){var my=i.split()==HouseholdSplit.EQUAL?HouseholdSplit.half(i.amount()):HouseholdPlanService.share(after,mine,ira);if(my!=null&&i.split()==HouseholdSplit.PROPORTIONAL)my=my.subtract(HouseholdPlanService.share(before,mine,ira));jdbc.update("update household_bill_items set mine=?,ira=? where id=?",my,my==null?null:i.amount().subtract(my),i.id());}}
+  for(var i:stored(m.atDay(1),m.atEndOfMonth())){var before=cumulative.getOrDefault(i.categoryId(),ZERO);var after=before.add(i.amount());if(i.split()==HouseholdSplit.PROPORTIONAL)cumulative.put(i.categoryId(),after);if(!i.minePaid()&&!i.iraPaid()){var my=HouseholdPauseService.paused(jdbc,m)?ZERO:i.split()==HouseholdSplit.EQUAL?HouseholdSplit.half(i.amount()):HouseholdPlanService.share(after,mine,ira);if(my!=null&&!HouseholdPauseService.paused(jdbc,m)&&i.split()==HouseholdSplit.PROPORTIONAL)my=my.subtract(HouseholdPlanService.share(before,mine,ira));jdbc.update("update household_bill_items set mine=?,ira=? where id=?",my,my==null?null:i.amount().subtract(my),i.id());}}
  }
  private String fingerprint(String month,Pay p){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest((month+":"+p.person()+":"+p.accountId()+":"+p.operationDate()+":"+p.expected().stripTrailingZeros()+(p.amount()==null?"":":partial:"+p.amount().stripTrailingZeros())).getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}}
  @Transactional public HouseholdDeferralService.Schedule defer(String text,HouseholdDeferralService.Change request,UUID key){lock();var m=parse(text);persist(m);return deferrals.defer(text,view(m).remaining().mine(),request,key);}
@@ -115,7 +122,7 @@ public class HouseholdBillingService {
  @Transactional public Payment pay(String text,Pay request,UUID key){return paySelected(text,request,key,null);}
  private Payment paySelected(String text,Pay request,UUID key,Set<UUID> selected){
   if(key==null||request==null||request.person()==null||request.operationDate()==null||request.operationDate().isAfter(LocalDate.now(clock)))throw DomainException.invalid("Invalid monthly payment");
-  var m=parse(text);if(m.isAfter(now().plusMonths(24)))throw DomainException.invalid("Household prepayments are limited to 24 months");lock();String fingerprint=fingerprint(text,request);
+  var m=parse(text);if(m.isAfter(now().plusMonths(24)))throw DomainException.invalid("Household prepayments are limited to 24 months");lock();if(request.person()==Person.MINE&&HouseholdPauseService.paused(jdbc,m))throw DomainException.conflict("\u041c\u043e\u044f \u0434\u043e\u043b\u044f \u0437\u0430 \u044d\u0442\u043e\u0442 \u043c\u0435\u0441\u044f\u0446 \u043d\u0430 \u043f\u0430\u0443\u0437\u0435.");String fingerprint=fingerprint(text,request);
   if(selected!=null){try{fingerprint=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest((fingerprint+":automatic:"+selected.stream().map(UUID::toString).sorted().toList()).getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}}
   var prior=jdbc.queryForList("select id,fingerprint,cancelled_at from household_bill_payments where request_key=?",key);
   if(!prior.isEmpty()){if(!fingerprint.equals(prior.getFirst().get("fingerprint"))||prior.getFirst().get("cancelled_at")!=null)throw DomainException.conflict("Ключ уже использован другим или отменённым платежом.");return payment((UUID)prior.getFirst().get("id"));}
@@ -142,7 +149,7 @@ public class HouseholdBillingService {
   return payment(id);
  }
  @Transactional public Payment autoMonthly(String text,UUID account,AutomaticFunds funds){
-  lock();var m=parse(text);if(m.isAfter(now()))return null;
+  lock();var m=parse(text);if(m.isAfter(now())||HouseholdPauseService.paused(jdbc,m))return null;
   if(jdbc.queryForObject("select count(*) from household_bill_payments where month=? and cancelled_at is not null",Long.class,m.atDay(1))>0)return null;
   var eligible=new HashSet<>(jdbc.queryForList("select id from recurring_templates where not deleted and status='ACTIVE' and automatic and frequency='MONTHLY' and scope='HOUSEHOLD' and type='EXPENSE' and currency='EUR' and account_id=?",UUID.class,account));
   var due=items(m).stream().filter(i->eligible.contains(i.templateId())&&!i.minePaid()&&!i.date().isAfter(LocalDate.now(clock))).toList();if(due.isEmpty()||due.stream().anyMatch(i->i.mineRemaining()==null))return null;
@@ -152,6 +159,17 @@ public class HouseholdBillingService {
   var key=UUID.nameUUIDFromBytes(("balance-monthly-home-auto:"+text+":"+account+":"+state+":"+amount).getBytes(StandardCharsets.UTF_8));
   return paySelected(text,new Pay(Person.MINE,account,LocalDate.now(clock),total,amount),key,ids);
  }
- private Payment payment(UUID id){var rows=jdbc.query("select id,month,person,amount,operation_date,cancelled_at from household_bill_payments where id=?",(rs,n)->new Payment(rs.getObject(1,UUID.class),rs.getObject(2,LocalDate.class).toString().substring(0,7),Person.valueOf(rs.getString(3)),rs.getBigDecimal(4),rs.getObject(5,LocalDate.class),rs.getObject(6)!=null),id);if(rows.isEmpty())throw DomainException.missing("Household payment");return rows.getFirst();}
- @Transactional public Payment cancel(UUID id,Cancel request){lock();var p=payment(id);if(p.cancelled())return p;if(request==null||request.reason()==null||request.reason().isBlank())throw DomainException.invalid("Укажите причину отмены.");for(var tid:jdbc.queryForList("select id from financial_transactions where household_payment_id=? order by id",UUID.class,id)){ledger.lock(tid).orElseThrow().delete();}ledger.flush();jdbc.update("update household_bill_items set mine_payment_id=null where mine_payment_id=?",id);jdbc.update("update household_bill_items set ira_payment_id=null where ira_payment_id=?",id);jdbc.update("update household_bill_payments set cancelled_at=now(),cancellation_reason=? where id=?",request.reason().strip(),id);return payment(id);}
+ private Payment payment(UUID id){var rows=jdbc.query("select p.id,p.month,p.person,coalesce(d.cash_amount,p.amount) amount,p.operation_date,p.cancelled_at from household_bill_payments p left join household_direct_payments d on d.payment_id=p.id where p.id=?",(rs,n)->new Payment(rs.getObject(1,UUID.class),rs.getObject(2,LocalDate.class).toString().substring(0,7),Person.valueOf(rs.getString(3)),rs.getBigDecimal(4),rs.getObject(5,LocalDate.class),rs.getObject(6)!=null),id);if(rows.isEmpty())throw DomainException.missing("Household payment");return rows.getFirst();}
+ @Transactional public Payment cancel(UUID id,Cancel request){lock();var p=payment(id);if(p.cancelled())return p;if(request==null||request.reason()==null||request.reason().isBlank())throw DomainException.invalid("Укажите причину отмены.");for(var tid:jdbc.queryForList("select id from financial_transactions where household_payment_id=? order by id",UUID.class,id)){ledger.lock(tid).orElseThrow().delete();}ledger.flush();jdbc.update("update household_bill_items set mine_payment_id=null where mine_payment_id=?",id);jdbc.update("update household_bill_items set ira_payment_id=null where ira_payment_id=?",id);jdbc.update("update household_bill_payments set cancelled_at=now(),cancellation_reason=? where id=?",request.reason().strip(),id);rebalanceDirectPayments(parse(p.month()));return payment(id);}
+
+ private void rebalanceDirectPayments(YearMonth m){
+  var direct=jdbc.queryForList("select p.id,d.template_id,d.cash_amount from household_bill_payments p join household_direct_payments d on d.payment_id=p.id where p.month=? and p.cancelled_at is null order by p.created_at,p.id",m.atDay(1));
+  for(var d:direct){jdbc.update("delete from household_bill_payment_parts where payment_id=?",d.get("id"));jdbc.update("update household_bill_items set mine_payment_id=null where mine_payment_id=?",d.get("id"));}
+  for(var d:direct){
+   var rows=new ArrayList<>(stored(m.atDay(1),m.atEndOfMonth()));var remaining=sum(rows,Person.MINE,true);if(remaining==null)throw DomainException.conflict("Household shares need review");
+   var credit=((BigDecimal)d.get("cash_amount")).min(remaining);jdbc.update("update household_bill_payments set amount=? where id=?",credit,d.get("id"));var left=credit;
+   rows.sort(Comparator.comparing(i->!i.templateId().equals(d.get("template_id"))));
+   for(var i:rows){var part=i.mineRemaining().min(left);if(part.signum()>0){jdbc.update("insert into household_bill_payment_parts(payment_id,item_id,amount) values(?,?,?)",d.get("id"),i.id(),part);left=left.subtract(part);if(part.compareTo(i.mineRemaining())==0)jdbc.update("update household_bill_items set mine_payment_id=? where id=?",d.get("id"),i.id());}if(left.signum()==0)break;}
+  }
+ }
 }

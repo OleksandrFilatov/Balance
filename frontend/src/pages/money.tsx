@@ -1,4 +1,6 @@
 import {MonthlyBudget} from "@/components/monthly-budget";
+import {BalanceWater} from '@/components/balance-water';
+import {BudgetMonthActivity} from '@/components/budget-month-activity';
 import {HouseholdMonthDebt} from '@/components/household-debt-summary';
 import { t as tr } from "@/i18n";
 import { useState } from "react";
@@ -21,7 +23,7 @@ import { MoneyList } from "@/components/money-list";
 import {PersonalAllowance} from "@/components/personal-allowance";
 import {BalanceRemainder} from "@/components/balance-remainder";
 import {MoneyMonth,MoneyPeriodNote,useMoneyMonth} from "@/components/money-month";
-import {BalanceWater} from "@/components/balance-water";
+
 import {MandatoryPayments} from "@/components/mandatory-payments";
 import {ExpectedIncomeSources} from "@/components/expected-income-sources";
 import {SalaryReceiptDialog} from "@/components/salary-receipts";
@@ -88,6 +90,7 @@ export function MoneyPage() {
           <div className={"daily-metrics"+(mode==="HISTORY"?" money-history-metrics":"")}>
             <Card className="daily-total money-balance-surface">
               <BalanceWater/>
+
               <span>{mode==="FORECAST"?tr("Прогноз перед платежами"):mode==="HISTORY"?tr("Баланс на конец месяца"):tr("Всего денег")} · {currency}</span>
               <strong className={mode==="FORECAST"&&period.data?.opening===null?"balance-period-empty":""} data-testid="money-balance">
                 {mode==="FORECAST"&&period.data?.opening===null?tr("Уточните план"):formatMoney(query.data.balance, currency)}
@@ -95,12 +98,13 @@ export function MoneyPage() {
               <BalanceRemainder key={selected.month} money={query.data} period={period.data} testId="money-after-mandatory"/>
             </Card>
             <Card className="daily-metric income-metric">
+              {mode!=="FORECAST"?<BudgetMonthActivity month={selected.month} currency={currency} incomeId="money-income" expenseId="money-expense"/>:<>
               <span>{mode==="FORECAST"?tr("Ожидается в этом месяце"):tr("Получено в этом месяце")}</span>
               <strong data-testid="money-income">
                 {formatMoney(query.data.income, currency)}
               </strong>
               {mode==="FORECAST"&&<ExpectedIncomeSources key={selected.month+currency} month={selected.month} currency={currency}/>}
-              {mode!=="FORECAST"&&<div className="money-actual-expense"><span>{tr("Потрачено в этом месяце")}</span><strong data-testid="money-expense">{formatMoney(query.data.expense,currency)}</strong></div>}
+              </>}
             </Card>
             {mode!=="HISTORY"&&<Card className="daily-metric obligations-card"><MandatoryPayments money={query.data} period={period.data}/></Card>}
           </div>

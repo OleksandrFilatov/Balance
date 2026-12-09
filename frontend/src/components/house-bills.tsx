@@ -1,4 +1,5 @@
 import { categoryName } from "@/i18n/category-names";
+import {FullBillPayment} from './household-direct-payment';
 import { t as tr } from "@/i18n";
 import { useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -80,6 +81,7 @@ export function HouseBill({
           {r.template.automatic && <span>{tr("Автоматическая запись")}</span>}
         </div>
         <div className="bill-actions">
+          {monthly&&selectedMonth&&<FullBillPayment month={selectedMonth} templateId={r.id} name={r.template.name}/>}
           {due && !monthly && (
             <Button
               size="small"

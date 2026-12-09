@@ -1,0 +1,20 @@
+import {test,expect} from '@playwright/test';
+import {berlinToday} from '../src/lib/calendar-dates';
+test('individual shift break can be disabled, persisted and enabled after leaving early',async({page},info)=>{
+ expect((await page.request.get('/api/health')).headers()['x-balance-test-database']).toBe('isolated');
+ const headers={Authorization:'Basic '+Buffer.from('ui-test:isolated-browser-tests-only-12345').toString('base64')};
+ const read=async(path:string)=>{const r=await page.request.get('/api'+path,{headers});expect(r.ok(),await r.text()).toBe(true);return r.json();};
+ const put=async(path:string,data:unknown)=>{const csrf=await read('/csrf');const r=await page.request.put('/api'+path,{headers:{...headers,[csrf.headerName]:csrf.token},data});expect(r.ok(),await r.text()).toBe(true);return r.json();};
+ const month=berlinToday().slice(0,7);let state=await read('/work-calendar/'+month);const date=state.days.find((d:any)=>d.working).date;
+ state=await put('/work-calendar/'+month+'/days/'+date,{working:true,start:'06:00',end:'14:30',breakEnabled:true,version:state.settings.version});
+ state=await put('/work-calendar/'+month+'/days/'+date+'/mark',{completed:true,version:state.settings.version});const before=await read('/balances');
+ await page.goto('/work-calendar');await page.getByLabel('Имя пользователя',{exact:true}).fill('ui-test');await page.getByLabel('Пароль',{exact:true}).fill('isolated-browser-tests-only-12345');await page.getByRole('button',{name:'Войти в Balance',exact:true}).click();
+ const open=()=>page.getByRole('button',{name:'Изменить смену: '+date,exact:true}).click();
+ await open();let dialog=page.getByRole('dialog');await expect(dialog.getByRole('checkbox',{name:'Вычесть перерыв 30 минут',exact:true})).toBeChecked();
+ await dialog.getByRole('checkbox').uncheck();await expect(dialog.locator('.shift-paid-time')).toContainText('8 ч 30 мин');await dialog.getByRole('button',{name:'Сохранить смену',exact:true}).click();await expect(dialog).toHaveCount(0);
+ let day=(await read('/work-calendar/'+month)).days.find((d:any)=>d.date===date);expect(day.paidMinutes).toBe(510);expect(day.completed).toBe(true);expect(day.breakEnabled).toBe(false);
+ await open();dialog=page.getByRole('dialog');await expect(dialog.getByRole('checkbox')).not.toBeChecked();await dialog.getByRole('button',{name:'Редактировать Свои часы',exact:true}).click();await dialog.getByLabel('Конец смены',{exact:true}).fill('14:00');await expect(dialog.locator('.shift-paid-time')).toContainText('8 ч 0 мин');await dialog.screenshot({path:info.outputPath('no-break.png')});await dialog.getByRole('button',{name:'Сохранить смену',exact:true}).click();await expect(dialog).toHaveCount(0);
+ await open();dialog=page.getByRole('dialog');await dialog.getByRole('checkbox').check();await expect(dialog.locator('.shift-paid-time')).toContainText('7 ч 30 мин');await dialog.getByRole('button',{name:'Сохранить смену',exact:true}).click();await expect(dialog).toHaveCount(0);
+ day=(await read('/work-calendar/'+month)).days.find((d:any)=>d.date===date);expect(day.paidMinutes).toBe(450);expect(day.completed).toBe(true);expect(day.breakEnabled).toBe(true);expect(await read('/balances')).toEqual(before);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

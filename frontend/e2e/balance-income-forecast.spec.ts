@@ -18,13 +18,17 @@ test('remaining income raises the forecast once and becomes actual cash when con
  const projected=decimal(cents(String(before.overview.balance))+50000n-cents(String(before.overview.mandatory)));
  await page.goto('/');await page.getByLabel('Имя пользователя',{exact:true}).fill('ui-test');await page.getByLabel('Пароль',{exact:true}).fill('isolated-browser-tests-only-12345');await page.getByRole('button',{name:'Войти в Balance',exact:true}).click();
  await expect(page.getByTestId('balance-after-income')).toHaveText(formatMoney(projected));
+ await expect(page.getByTestId('dashboard-after-mandatory')).toHaveText(formatMoney(projected));
+ await expect(page.locator('.studio-balance')).not.toContainText('После ожидаемых доходов и платежей');
  await expect(page.getByTestId('total-balance')).toHaveText(formatMoney(String(before.overview.balance)));
  await page.locator('.studio-balance').screenshot({path:info.outputPath('income-forecast.png')});
  await navigateTo(page,'/money');await expect(page.getByTestId('balance-after-income')).toHaveText(formatMoney(projected));
+ await expect(page.getByTestId('money-after-mandatory')).toHaveText(formatMoney(projected));
  await page.getByTestId('money-history').getByTestId('money-entry').filter({hasText:description}).click();
  const dialog=page.getByRole('dialog',{name:'Редактировать запись',exact:true});await dialog.getByLabel('Статус',{exact:true}).selectOption('CONFIRMED');await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();await expect(dialog).toHaveCount(0);
  await expect(page.getByTestId('money-balance')).toHaveText(formatMoney(decimal(cents(String(before.overview.balance))+50000n)));
  await expect(page.getByTestId('balance-after-income')).toHaveText(formatMoney(projected));
+ await expect(page.getByTestId('money-after-mandatory')).toHaveText(formatMoney(projected));
  expect((await read('/summary/outlook?month='+month+'&currency=EUR')).expectedIncome).toBe(0);
  expect((await read('/balances')).accounts.find((a:any)=>a.accountId===bank.id).balance).toBe(600);
  await selectMonth(page,moveCalendar(month+'-01','month',1).slice(0,7));

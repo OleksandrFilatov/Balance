@@ -45,6 +45,9 @@ public class PersonalMoneyController {
   public HouseholdDeferralService.Schedule defer(@RequestParam String month,@Valid @RequestBody HouseholdDeferralService.Change body,@RequestHeader("Idempotency-Key") UUID key){return bills.defer(month,body,key);}
   @PostMapping("/household-bills/defer/cancel")
   public HouseholdDeferralService.Schedule cancelDeferral(@RequestParam String month,@Valid @RequestBody HouseholdDeferralService.Undo body){return bills.cancelDeferral(month,body);}
+  @DeleteMapping("/household-bills/payments/{id}/history")
+  @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+  public void deleteHouseholdHistory(@PathVariable UUID id){bills.deleteHistory(id);}
   @PostMapping("/household-bills/payments/{id}/cancel")
   public HouseholdBillingService.Payment cancel(@PathVariable UUID id,@Valid @RequestBody HouseholdBillingService.Cancel body){return bills.cancel(id,body);}
 

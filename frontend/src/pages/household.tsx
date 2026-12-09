@@ -1,3 +1,5 @@
+import {HouseholdPauseControl} from '@/components/household-pause';
+import {FullBillPayment} from '@/components/household-direct-payment';
 import { categoryName } from "@/i18n/category-names";
 import { t as tr } from "@/i18n";
 import { useHouseholdNames } from "@/api/household-profile";
@@ -111,7 +113,7 @@ export function HouseholdPage() {
   const detailBills = selectedCustomBill ? [selectedCustomBill] : selectedBills;
   const expenseCards=query.data&&<>
           <div className="household-group-toolbar"><h2 className="household-group-heading">{tr("Постоянные платежи")}{" "}<span>{tr("По доходам")}</span></h2><Button variant="secondary" size="small" onClick={()=>{setEditingGroup("FIXED");setEditing(true);}}><Plus size={16}/>{tr("Добавить постоянный платёж")}</Button></div>
-          <div className="home-sections">
+          <div className="home-sections household-fixed-grid">
             {fixedSections().map((section) => {
               const s = query.data.sections.find((s) => s.key === section.key);
               if (!s) return null;
@@ -121,6 +123,7 @@ export function HouseholdPage() {
                   key={s.key}
                   className="home-section"
                   data-category-key={s.key}
+                  data-expanded={expanded===s.key}
                 >
                   <button
                     type="button"
@@ -148,12 +151,13 @@ export function HouseholdPage() {
                       aria-hidden="true"
                     />
                   </button>
+                  {person==='mine'&&['water','electricity'].includes(s.key)&&bills.filter(r=>bucket(r.template.categoryId,r.template.name)===s.key).map(r=><FullBillPayment key={r.id} month={month} templateId={r.id} name={r.template.name}/>)}
                 </div>
               );
             })}
             {customFixed.map(r=>{
               const view=presentation(r),share=person==="mine"?view.mine:view.ira;
-              return <div className="home-section" key={r.id} data-payment-id={r.id} data-period-status={view.scheduled?"scheduled":"outside-month"}>
+              return <div className="home-section" key={r.id} data-payment-id={r.id} data-expanded={expanded==="bill:"+r.id} data-period-status={view.scheduled?"scheduled":"outside-month"}>
                 <button type="button" className={"home-category-button "+(expanded==="bill:"+r.id?"selected":"")} aria-label={r.template.name} aria-expanded={expanded==="bill:"+r.id} aria-controls="household-category-detail" onClick={()=>setExpanded(expanded==="bill:"+r.id?null:"bill:"+r.id)}>
                   <span className="home-category-icon"><ReceiptText size={22}/></span><span className="home-category-name">{categoryName(r.template)}</span>
                   <span className="section-spent" data-testid={"fixed-share-"+r.id}>{share!=null?formatMoney(share):"—"}<small>{view.scheduled?tr("доля за месяц · по доходам"):tr("доля платежа · по доходам")}</small></span>
@@ -255,6 +259,7 @@ export function HouseholdPage() {
         <MoneyMonth {...selectedMonth} onChange={selectedMonth.setMonth} label={tr("Месяц домашних расходов")} household/>
         <Link className="text-link" to="/calendar">{" "}{tr("Календарь оплат →")}{" "}</Link>
       </div>
+      <HouseholdPauseControl month={month}/>
       {expenseCards}
       <HouseholdMembers/>
       <ErrorNotice error={plan.error}/>
@@ -270,6 +275,7 @@ export function HouseholdPage() {
             {(["mine","ira"] as const).map(p=><Card key={p} className={"daily-total household-person-total "+(person===p?"is-selected":"")} role="button" tabIndex={0} aria-pressed={person===p} onClick={()=>setPerson(p)} onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==="Enter"||e.key===" ")){e.preventDefault();setPerson(p);}}} aria-label={p==="mine"?tr("Мой итог"):tr("Итог: {0}",names.partner)}>
               <span className="household-person-label">{p==="mine"?tr("К оплате · {0}",names.mine):tr("Доля: {0} · {1}",names.partner,monthName(month))} <span className={"person-selection-mark "+(person===p?"selected":"")} aria-hidden="true">{person===p?"✓":""}</span></span>
               <strong data-testid={person===p?"household-spent":undefined}><span data-testid={"household-total-"+p}>{statement.data?.contribution[p]!=null?formatMoney(statement.data.contribution[p]!):"—"}</span></strong>
+              <div className="household-paid-summary"><span>{tr('Уже оплачено за месяц')}</span><strong data-testid={'household-paid-'+p}>{statement.data?.paid?.[p]!=null?formatMoney(statement.data.paid[p]!):'—'}</strong></div>
               {p==="mine"&&<dl className="household-total-parts">
                 <div><dt>{tr("За выбранный месяц")}</dt><dd data-testid={"household-current-"+p}>{statement.data?.current.remaining[p]!=null?formatMoney(statement.data.current.remaining[p]!):"—"}</dd></div>
                 <div><dt>{tr("Долг прошлых месяцев")}</dt><dd data-testid={"household-previous-"+p}>{statement.data?.previous[p]!=null?formatMoney(statement.data.previous[p]!):"—"}</dd></div>

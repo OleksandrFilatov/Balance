@@ -29,7 +29,7 @@ public class HouseholdPlanService {
       BigDecimal total,BigDecimal mine,BigDecimal ira,BigDecimal paymentAmount,BigDecimal paymentMine,BigDecimal paymentIra) {}
   public record Plan(String month,BigDecimal myIncome,BigDecimal iraIncome,long version,boolean configured,
       BigDecimal difference,BigDecimal total,BigDecimal mine,BigDecimal ira,List<Line> lines,
-      Group fixed,Group additional,BigDecimal minePercent,BigDecimal iraPercent,List<Item> items,LocalDate myReceiptDate,HouseholdShiftIncomeService.Source mineSource,HouseholdShiftIncomeService.Estimate shiftIncome) {}
+      Group fixed,Group additional,BigDecimal minePercent,BigDecimal iraPercent,List<Item> items,LocalDate myReceiptDate,HouseholdShiftIncomeService.Source mineSource,HouseholdShiftIncomeService.Estimate shiftIncome,boolean paused) {}
   private record Payment(UUID id,UUID category,String categoryName,String name,BigDecimal amount,
       HouseholdSplit split,LocalDate first,Recurrence.Frequency frequency,String status,LocalDate end) {}
   private record Charge(Payment payment,LocalDate date,BigDecimal amount) {}
@@ -74,7 +74,7 @@ public class HouseholdPlanService {
     BigDecimal mine=incomes.isEmpty()?ZERO:(BigDecimal)incomes.getFirst().get("mine");
     BigDecimal ira=incomes.isEmpty()?ZERO:(BigDecimal)incomes.getFirst().get("ira");
     long version=incomes.isEmpty()?0:((Number)incomes.getFirst().get("version")).longValue();
-    boolean configured=mine.add(ira).signum()>0;
+    boolean paused=HouseholdPauseService.paused(jdbc,m);boolean configured=paused||mine.add(ira).signum()>0;
     var payments=new LinkedHashMap<UUID,Payment>();
     jdbc.query("select r.id,r.category_id,c.name category_name,r.name,r.amount,r.household_split,r.first_date,r.frequency,r.status,r.end_date from recurring_templates r join categories c on c.id=r.category_id where not r.deleted and r.type='EXPENSE' and r.scope='HOUSEHOLD' and r.currency='EUR' order by r.created_at,r.id",rs->{
       var p=new Payment(rs.getObject("id",UUID.class),rs.getObject("category_id",UUID.class),rs.getString("category_name"),rs.getString("name"),rs.getBigDecimal("amount"),HouseholdSplit.valueOf(rs.getString("household_split")),rs.getObject("first_date",LocalDate.class),Recurrence.Frequency.valueOf(rs.getString("frequency")),rs.getString("status"),rs.getObject("end_date",LocalDate.class));
@@ -110,7 +110,7 @@ public class HouseholdPlanService {
       var p=charge.payment();var key=new Category(p.category(),p.split());
       var before=totals.getOrDefault(key,ZERO);var after=before.add(charge.amount());
       totals.put(key,after);itemTotals.merge(p.id(),charge.amount(),BigDecimal::add);
-      BigDecimal my=p.split()==HouseholdSplit.EQUAL?HouseholdSplit.half(charge.amount()):
+      BigDecimal my=paused?ZERO:p.split()==HouseholdSplit.EQUAL?HouseholdSplit.half(charge.amount()):
           configured?share(after,mine,ira).subtract(share(before,mine,ira)):null;
       if(my!=null){own.merge(key,my,BigDecimal::add);itemOwn.merge(p.id(),my,BigDecimal::add);}
     }
@@ -129,14 +129,14 @@ public class HouseholdPlanService {
       var total=itemTotals.getOrDefault(p.id(),ZERO);
       if(p.status().equals("ARCHIVED")&&total.signum()==0)continue;
       var my=p.split()==HouseholdSplit.PROPORTIONAL&&!configured&&total.signum()>0?null:itemOwn.getOrDefault(p.id(),ZERO);
-      var paymentMy=p.split()==HouseholdSplit.EQUAL?HouseholdSplit.half(p.amount()):share(p.amount(),mine,ira);
+      var paymentMy=paused?ZERO:p.split()==HouseholdSplit.EQUAL?HouseholdSplit.half(p.amount()):share(p.amount(),mine,ira);
       items.add(new Item(p.id(),p.category(),p.name(),p.split(),total,my,my==null?null:total.subtract(my),p.amount(),paymentMy,paymentMy==null?null:p.amount().subtract(paymentMy)));
     }
     var fixed=group(fixedTotal,!configured&&fixedTotal.signum()>0?null:fixedOwn);
     var extra=group(extraTotal,extraOwn);var total=fixedTotal.add(extraTotal);
     var my=fixed.mine()==null?null:fixed.mine().add(extra.mine());
-    var percent=share(new BigDecimal("100"),mine,ira);
+    var percent=paused?ZERO:share(new BigDecimal("100"),mine,ira);
     var receipt=incomes.isEmpty()||incomes.getFirst().get("mine_receipt_date")==null?SalaryScheduleService.defaultDate(m):((java.sql.Date)incomes.getFirst().get("mine_receipt_date")).toLocalDate();
-    return new Plan(text,mine,ira,version,configured,mine.subtract(ira),total,my,my==null?null:total.subtract(my),lines,fixed,extra,percent,percent==null?null:new BigDecimal("100").subtract(percent),items,receipt,incomes.isEmpty()?HouseholdShiftIncomeService.Source.MANUAL:HouseholdShiftIncomeService.Source.valueOf((String)incomes.getFirst().get("mine_source")),shifts.estimate(text));
+    return new Plan(text,mine,ira,version,configured,mine.subtract(ira),total,my,my==null?null:total.subtract(my),lines,fixed,extra,percent,percent==null?null:new BigDecimal("100").subtract(percent),items,receipt,incomes.isEmpty()?HouseholdShiftIncomeService.Source.MANUAL:HouseholdShiftIncomeService.Source.valueOf((String)incomes.getFirst().get("mine_source")),shifts.estimate(text),paused);
   }
 }

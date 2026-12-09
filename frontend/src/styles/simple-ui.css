@@ -1,4 +1,16 @@
 /* A quieter shared layout. Financial states and actions stay in their existing components. */
+@media(max-width:480px){
+ .everyday-shell .mobile-brand { font-size:0;gap:0; }
+ .everyday-shell .mobile-brand .brand-mark { width:28px;height:28px; }
+ .everyday-shell .everyday-header-actions { gap:6px; }
+}
+.monthly-budget .budget-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.budget-extra-details { margin-top:12px;font-size:12px;color:var(--muted-foreground); }
+.budget-extra-details>summary { cursor:pointer;padding:7px 0; }
+.budget-extra-details .budget-metrics { margin-top:10px; }
+.household-pause-control { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px;margin:12px 0; }
+.household-pause-control h2 { margin:0 0 5px; }
+.household-pause-control p { margin:0;font-size:12px;line-height:1.5;color:var(--muted-foreground); }
 .balance-income-forecast { display:grid;gap:7px;margin:14px 0 0;padding-top:14px;border-top:1px solid #ffffff25; }
 .balance-income-forecast>span,.balance-income-forecast>small,.balance-income-forecast>p { font-size:11px;line-height:1.5;color:inherit;opacity:.85; }
 .balance-income-forecast>strong { font-size:27px;font-weight:650;letter-spacing:-.6px; }

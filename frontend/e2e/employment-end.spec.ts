@@ -1,0 +1,20 @@
+import {test,expect} from '@playwright/test';
+import {berlinToday,moveCalendar,plusDays} from '../src/lib/calendar-dates';
+import {selectMonth} from './helpers';
+import {formatMoney} from '../src/lib/money';
+test('employment dates persist and limit shifts and salary without touching cash',async({page},info)=>{
+ expect((await page.request.get('/api/health')).headers()['x-balance-test-database']).toBe('isolated');
+ const headers={Authorization:'Basic '+Buffer.from('ui-test:isolated-browser-tests-only-12345').toString('base64')};
+ const read=async(path:string)=>{const r=await page.request.get('/api'+path,{headers});expect(r.ok(),await r.text()).toBe(true);return r.json();};
+ const month=berlinToday().slice(0,7),before=await read('/balances');
+ const initial=await read('/work-calendar/'+month),first=initial.days.find((d:any)=>d.working&&d.date>=month+'-03').date,last=plusDays(first,7);
+ await page.goto('/work-calendar');await page.getByLabel('Имя пользователя',{exact:true}).fill('ui-test');await page.getByLabel('Пароль',{exact:true}).fill('isolated-browser-tests-only-12345');await page.getByRole('button',{name:'Войти в Balance',exact:true}).click();
+ await page.getByRole('button',{name:'Период работы',exact:true}).click();let dialog=page.getByRole('dialog',{name:'Период работы',exact:true});
+ await dialog.getByLabel('Первый рабочий день',{exact:true}).fill(first);await dialog.getByLabel('Последний рабочий день',{exact:true}).fill(last);await page.screenshot({path:info.outputPath('employment-period.png')});await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();await expect(dialog).toHaveCount(0);
+ await expect(page.getByTestId('employment-end')).toBeVisible();
+ let work=await read('/work-calendar/'+month);expect(work.employment.startDate).toBe(first);expect(work.employment.endDate).toBe(last);expect(work.days.filter((d:any)=>d.date<first||d.date>last).every((d:any)=>!d.working)).toBe(true);expect(work.days.find((d:any)=>d.date===first).working).toBe(true);expect(work.days.find((d:any)=>d.date===last).working).toBe(true);expect(work.shifts).toBe(6);expect(work.gross).toBeLessThan(initial.gross);
+ await selectMonth(page,moveCalendar(month+'-01','month',2).slice(0,7),'Месяц смен');await expect(page.getByTestId('work-gross')).toHaveText(formatMoney('0'));await expect(page.getByTestId('work-net')).toHaveText(formatMoney('0'));
+ await page.getByRole('button',{name:'Период работы',exact:true}).click();dialog=page.getByRole('dialog',{name:'Период работы',exact:true});await expect(dialog.getByLabel('Первый рабочий день',{exact:true})).toHaveValue(first);await expect(dialog.getByLabel('Последний рабочий день',{exact:true})).toHaveValue(last);await dialog.getByLabel('Первый рабочий день',{exact:true}).fill('');await dialog.getByLabel('Последний рабочий день',{exact:true}).fill('');await dialog.getByRole('button',{name:'Сохранить',exact:true}).click();await expect(dialog).toHaveCount(0);await expect(page.getByTestId('employment-end')).toHaveCount(0);await expect(page.getByTestId('employment-start')).toHaveCount(0);
+ const restored=await read('/work-calendar/'+month);expect(restored.hours).toBe(initial.hours);expect(restored.gross).toBe(initial.gross);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ expect(await read('/balances')).toEqual(before);
+});
